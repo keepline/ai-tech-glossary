@@ -221,7 +221,7 @@ export const terms: Term[] = [
     explanation:
       '用迭代去噪/解掩码并行生成多 token 的语言模型范式，与从左到右自回归解码相对。近年在吞吐与可控生成上受关注，但仍需缩小与同规模自回归模型的质量差距并补齐推理栈。',
     whyItMatters:
-      '挑战「语言必须自回归」的默认假设；与图像扩散同源思想，是并行生成与统一多模态生成的重要交叉点。近两日 HF Papers 与 arXiv 上 ALoDLM、I-DLM、Speculative Diffusion 等持续出现。',
+      '挑战「语言必须自回归」的默认假设；与图像扩散同源思想，是并行生成与统一多模态生成的重要交叉点。既有 AR→扩散改造多针对全注意力模型；DiCALM（2026-11）给出把 LFM2 类卷积–注意力混合骨干转为掩码扩散生成的配方。',
     yearHint: '2024–2026',
   },
 
@@ -322,6 +322,30 @@ export const terms: Term[] = [
       'DyLoMo-DiT（Dynamic Looped MoE DiT，arXiv 2611.30844，2026-11）：把循环共享层与稀疏专家接到 Diffusion Transformer。网络分成前、中、后三段，中间一段权重共享并按噪声水平重复 r 次：推荐日程在低噪声（t<500）跑 3 圈、高噪声只跑 1 圈，均匀采样步上平均两圈；每圈残差写入乘 1/r，避免共享权重在多次访问中累加，且每圈重新路由，同一 token 可在不同圈选不同专家。由此把「加深」从堆参数改成可调度的有效深度，把省下的参数预算留给更多专家或更多不共享层。ImageNet 256×256 上，在匹配的参数与前向算力预算下，相对 DiT 的 FID 约降 11%–24%，相对 DiT-MoE 约降 36%–56%；缩放后的文生图模型以 1.05B 激活参数取得 0.714 GenEval，高于 12B 激活的 FLUX.1（0.673）。已公开代码与权重。',
     whyItMatters:
       'DiT 把宽度、深度和每步算力绑在一起，MoE-DiT 扩参却仍对每个噪声水平使用同样深度。按噪声分配循环圈数，是 2026 把循环 Transformer 的「测试时加深」搬到扩散去噪轨迹上、用更少激活参数追平更大文生图模型的一条清晰路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'stable-gdn-2',
+    en: 'Stable GDN-2',
+    zh: '稳态门控 DeltaNet-2',
+    category: '模型架构',
+    explanation:
+      'Stable GDN-2（MemTensor 等，arXiv 2611.34051，2026-11）：针对 Gated DeltaNet-2 长上下文训练失败的稳定化改法。GDN-2 把共享标量更新门拆成按通道独立的擦除门与写入门，提升状态更新表达力与上下文检索，但擦除时读出方向与修改方向不对称，会产生非正规擦除算子，方向增益随 token 累积，即使没有新写入也可能指数膨胀。Stable GDN-2 用对称擦除保证状态传播非扩张，并用衰减约束的残差写入保留写入灵活性；理论给出循环状态增长的 O(√T) 上界，并保持分块并行计算。1.6B 实验中可稳定训练且改善长上下文检索：循环设定下 128K 平均 RULER 相对 GDN-2 提升 6.80 分，混合设定下九项下游任务平均准确率提升 0.62 分。',
+    whyItMatters:
+      '线性注意力的长上下文训练，瓶颈常常不是「门够不够细」，而是擦除算子会不会把状态放大。把非扩张的对称擦除写进 GDN-2，是 2026 让通道级擦写门控在长序列上可稳定预训练的一条高信号修补。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'dicalm',
+    en: 'DiCALM',
+    zh: '卷积注意力扩散语言模型转换（DiCALM）',
+    category: '模型架构',
+    explanation:
+      'DiCALM（Le / Pham / Nguyen，arXiv 2611.33919，将发表于 EACL 2027）：把 LFM2 / LFM2.5 这类卷积–注意力混合模型，从自回归转换为掩码扩散生成的配方。既有 AR→扩散改造多半针对全注意力架构；DiCALM 逐步把 LFM2 的因果门控卷积扩展为可同时看局部双向上下文，再配合掩码预热与 AR–扩散联合训练，并把卷积与 GQA 接到块内双向去噪，同时保留提示预填充与 KV 缓存的因果更新。在 350M 与 1.2B 上，转换后的模型与同数据微调的 LFM2.5 自回归对照质量相当，平均吞吐约 1.4×（分别约 1.42× 与 1.43×），最高约 1.79×（解码用块大小 32 与基于置信度阈值的 PARD 策略）。',
+    whyItMatters:
+      '扩散语言模型要走进端侧与混合骨干，不能只会改满注意力 Transformer。把高效卷积–注意力模型转成可并行解掩码生成，是 2026 把 DLM 从「全注意力实验室架构」推到小模型与设备端的一条转换路径。',
     yearHint: '2026',
   },
 
@@ -876,6 +900,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'flyingstart',
+    en: 'FlyingStart',
+    zh: '循环深度跨词元热启动（FlyingStart）',
+    category: '推理与效率',
+    explanation:
+      'FlyingStart（Li / Lu / Ni，arXiv 2611.34492，2026-11）：循环深度语言模型按词迭代共享块直至隐状态收敛，既有推理方法主要决定何时停止，但每个词仍常从随机噪声起步、付满收敛成本。作者指出「从哪里开始迭代」是独立杠杆：当前词的不动点可由上一词的退出状态经一次坐标变换预测。FlyingStart 用闭式岭回归在冻结模型上拟合线性热启动映射，把上一词退出状态、当前词 prelude 输出与偏置映射为起始隐状态，开销不到一圈的 5%，不改权重、迭代规则与退出准则；更好的起点只减少圈数，不改变被证明的精度。在 Huginn-0125 上，与最强免训练基线精度对齐，同时少用 14–19% 的解码层，两套服务引擎上批量吞吐提升 16–18%，并在自投机解码之上再叠加 10–14% 加速。收缩分析可预测节省的圈数，且对需要更多圈才收敛的模型收益更大。',
+    whyItMatters:
+      '循环模型加速不一定要改退出规则或重训。给每个词一个几乎零成本的跨词元热启动，是 2026 在不动点解码里把「少跑几圈、精度不变」写成可与自投机叠加的服务侧杠杆。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1049,7 +1085,7 @@ export const terms: Term[] = [
     zh: '计算机操作 Agent',
     category: 'Agent与工具',
     explanation:
-      '能看屏幕、控制鼠标键盘或 DOM，在真实桌面/浏览器中完成多步任务的 Agent。把 GUI 本身当作「通用工具接口」。现有实现多以离散截图感知；NightWatch 等持续感知框架指出，VLM 推理延迟会使屏幕状态在动作落地前过期，需要独立的轻量监视器来同步动态界面。',
+      '能看屏幕、控制鼠标键盘或 DOM，在真实桌面/浏览器中完成多步任务的 Agent。把 GUI 本身当作「通用工具接口」。现有实现多以离散截图感知；NightWatch 等持续感知框架指出，VLM 推理延迟会使屏幕状态在动作落地前过期，需要独立的轻量监视器来同步动态界面。OS-Omni（arXiv 2611.34232，2026-11）提供跨 Windows / Ubuntu / macOS / iOS / Android / Web 的长程工作流在线基准（v1 共 300 题：每平台 48 题，另加 12 道桌面–Android 跨端工作流）；当时最强评测 Agent（Claude Opus 5.5）平均成功率 68.5%，仍低于人类的 77.3%，差距在 iOS 与 macOS 上超过 25 分。',
     whyItMatters:
       '绕过「没有 API 就无法自动化」的限制，代表 Agent 能力边界的一次显著外扩。感知是否及时，已与「看懂屏幕」同样成为落地瓶颈。',
     yearHint: '2024–2026',
@@ -2227,6 +2263,22 @@ export const edges: Edge[] = [
   { source: 'shownow', target: 'fastframes', type: 'stacks-with' },
   { source: 'shownow', target: 'speculative-decoding', type: 'stacks-with' },
   { source: 'shownow', target: 'speculative-listening', type: 'stacks-with' },
+
+
+  { source: 'stable-gdn-2', target: 'mamba', type: 'evolved-from' },
+  { source: 'stable-gdn-2', target: 'muir', type: 'alternative-to' },
+  { source: 'stable-gdn-2', target: 'canon-layers', type: 'stacks-with' },
+  { source: 'stable-gdn-2', target: 'long-context', type: 'enables' },
+
+  { source: 'dicalm', target: 'diffusion-lm', type: 'evolved-from' },
+  { source: 'dicalm', target: 'dloop', type: 'stacks-with' },
+  { source: 'dicalm', target: 'gqa-mqa', type: 'stacks-with' },
+  { source: 'dicalm', target: 'speculative-decoding', type: 'stacks-with' },
+
+  { source: 'flyingstart', target: 'looped-transformer', type: 'stacks-with' },
+  { source: 'flyingstart', target: 'loop-behind', type: 'stacks-with' },
+  { source: 'flyingstart', target: 'speculative-decoding', type: 'stacks-with' },
+  { source: 'flyingstart', target: 'floodgates', type: 'stacks-with' },
 
 ]
 
