@@ -387,10 +387,10 @@ export const terms: Term[] = [
     zh: '组相对策略优化',
     category: '训练与对齐',
     explanation:
-      'Group Relative Policy Optimization：对同一提示采样一组回答，用组内相对得分估计优势，减少对独立价值网络的依赖。广泛用于推理型模型的强化学习训练。',
+      'Group Relative Policy Optimization：对同一提示采样一组回答，用组内相对得分估计优势，减少对独立价值网络的依赖。广泛用于推理型模型的强化学习训练。在长程智能体任务上，一组 rollout 常全部得到零奖励，组内相对优势随之消失；SPLICE 等法则在失败轨迹中拼接当前策略接得住的短选项，为全失败组找回训练信号。',
     whyItMatters:
-      '是「推理模型 / o1 风格」训练浪潮中的代表性算法变体，连接了可验证奖励与长链推理。',
-    yearHint: '2024–2025',
+      '是「推理模型 / o1 风格」训练浪潮中的代表性算法变体，连接了可验证奖励与长链推理；也是 2026 长程智能体强化学习仍在修补的一组相对基线。',
+    yearHint: '2024–2026',
   },
 
   {
@@ -630,6 +630,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'splice',
+    en: 'SPLICE',
+    zh: '学习者条件选项拼接（SPLICE）',
+    category: '训练与对齐',
+    explanation:
+      'SPLICE（arXiv 2611.34777，2026-11）：面向长程智能体强化学习的训练方法。可验证奖励下的组相对方法（如 GRPO）在整组 rollout 全为零奖励时没有学习信号；若改用更强模型提供完整专家解，成本高且往往偏离当前策略。SPLICE 在失败轨迹上选一个可恢复的拼接点，由提议模型生成若干有界选项，再用当前策略多次续写来为每个选项估值，把正价值选项做成按回报加权的局部训练目标。在 SWE-bench Verified 与 BrowseComp-Plus、两族策略共四组设定上，相对 GRPO 提升 2.8–9.8 个百分点，并把最初失败的 SWE 任务求解率提高 10.8 个百分点。',
+    whyItMatters:
+      '长程智能体强化学习的瓶颈，常常是「整组都失败、相对优势为零」。把失败轨迹剪成当前策略接得住的短选项，而不是灌完整专家示范，是 2026 给全失败组找回可学习信号的一条省成本路线。',
+    yearHint: '2026',
+  },
+
   // ── 推理与效率 ────────────────────────────────────────
   {
     id: 'speculative-decoding',
@@ -637,9 +650,9 @@ export const terms: Term[] = [
     zh: '推测解码',
     category: '推理与效率',
     explanation:
-      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。',
+      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。',
     whyItMatters:
-      '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等）。',
+      '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等），并开始共享稀疏目标已经付过的选择成本。',
   },
 
   {
@@ -912,6 +925,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'dfly2',
+    en: 'DFly2',
+    zh: '共享目标稀疏性的块并行草稿（DFly2）',
+    category: '推理与效率',
+    explanation:
+      'DFly2（腾讯，arXiv 2611.34776，2026-11）：面向原生稀疏长上下文模型的块并行推测解码草稿器。DeepSeek-V4、GLM-5、Hy4 等已用索引器为每个查询挑选固定预算的位置，并压缩自己的 KV；既有块并行草稿却仍按稠密目标的范式，自备整段或滑窗上下文缓存，既占内存又拖慢预填充与并发。DFly2 让每层草稿读取配对目标层已缓存的 KV（KV sharing），并只在该层索引器选出的位置上计算注意力（Index sharing），自己既不跑打分、也不另建缓存。在 DS-V4.1-Flash 上，提前一步做出的选择仍覆盖后续 token 所选位置的近九成。在 DS-V4.1-Flash、GLM-5.3-Flash 与 Hy4 flash 上，同配方训练下每步接受 token 数高于 DFlash 与 DSpark：通用负载高 3.9%–10.5%，最长 128K 的长上下文与智能体负载高 10.0%–31.5%；高并发、对齐单用户速度时，在两个 64K 集合上吞吐分别提升 62% 与 81%。代码已开源。',
+    whyItMatters:
+      '稀疏目标已经付过「存哪些 KV、看哪些位置」的成本。让草稿直接共享这两项选择，而不是再造一份缓存，是 2026 把无损推测解码接到原生稀疏、长上下文与智能体服务上的一条高信号路径。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1131,7 +1157,7 @@ export const terms: Term[] = [
     explanation:
       '围绕基础模型的执行脚手架：工具路由、状态/记忆、权限与安全哨兵、子 Agent 编排、校验与重试等运行时组件。模型负责推理，Harness 负责把推理落到可靠、可审计的多步执行。',
     whyItMatters:
-      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。',
+      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。',
     yearHint: '2025–2026',
   },
   {
@@ -1218,6 +1244,19 @@ export const terms: Term[] = [
       'ForceHarness（新加坡国立大学 Show Lab 等，2026-11）：让仅能走 API、权重冻结的前沿多模态模型在无需演示或微调的情况下使用接触力控制机器人的运行时壳。力觉校准层从腕力传感器或仅关节力矩估计手部力并去偏；中间层提供自终止力觉原语（守护运动、滑动、插入等），原语自行闭环调力并在接触事件处返回，以弥补 API 模型决策远慢于接触动力学的缺口；上层物理翻译层把力迹变成带不确定度的物理量（质量、质心偏移、摩擦、接触高度、刚度、插入推进等）作为工具结果，而不是原始力流。真机无腕力传感器的 Franka FR3 上，把 GPT-6 Astra 的零样本成功率从约 3.3% 提到约 90.0%；仿真中在 ForceBench 上提升约 17.5 个百分点，在自建 HiddenPhys（7 项隐藏物理变量的 MuJoCo 基准）上提升约 34.3 个百分点，并匹敌手写专家力控制器（arXiv 2611.21099）。',
     whyItMatters:
       '冻结大模型看得到图像，却读不懂也跟不上接触力。把力闭环留在壳层、把物理量当作工具返回，是 2026 让 API 级模型零样本完成插入、称重、滑动等接触任务的一条可复用 Agent Harness 路径。',
+    yearHint: '2026',
+  },
+
+
+  {
+    id: 'transharness',
+    en: 'TransHarness',
+    zh: '可迁移的 Harness 演化（TransHarness）',
+    category: 'Agent与工具',
+    explanation:
+      'TransHarness（华中科技大学等，arXiv 2611.33757，2026-11）：针对「Harness 演化容易过拟合演化基准、换任务就失效」的可迁移演化方法。它从同一任务的成功–失败对照中演化干预策略，把执行上下文触发器与诊断性指导配对，使校验与纠正能超出源执行本身；再用跨任务回放与独立语义筛选，只保留会按当前任务证据有选择地介入、而不是复述源任务解法的策略。仅用 300 条分布外源轨迹，即可在多个强模型与不同成熟度的 Harness 上提升目标基准：DeepSWE v1.1 达 76.4%、Terminal-Bench 2.1 达 95.5%，分别比当时最强基线 GPT-6 Astra 高 2.4 与 5.6 个百分点。',
+    whyItMatters:
+      '不改模型权重也能靠演化 Harness 提高编程智能体分数，但增益若只对演化集有效就没有工程价值。把可迁移性写成显式目标，是 2026 让运行时壳层进化走出基准过拟合的一条高信号路线。',
     yearHint: '2026',
   },
 
@@ -2279,6 +2318,24 @@ export const edges: Edge[] = [
   { source: 'flyingstart', target: 'loop-behind', type: 'stacks-with' },
   { source: 'flyingstart', target: 'speculative-decoding', type: 'stacks-with' },
   { source: 'flyingstart', target: 'floodgates', type: 'stacks-with' },
+
+
+  { source: 'dfly2', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'dfly2', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'dfly2', target: 'latent-sparse-attention', type: 'stacks-with' },
+  { source: 'dfly2', target: 'long-context', type: 'enables' },
+  { source: 'dfly2', target: 'floodgates', type: 'alternative-to' },
+
+  { source: 'transharness', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'transharness', target: 'agent-skills', type: 'stacks-with' },
+  { source: 'transharness', target: 'skillplumber', type: 'stacks-with' },
+  { source: 'transharness', target: 'react-agent', type: 'stacks-with' },
+  { source: 'transharness', target: 'tool-calling', type: 'stacks-with' },
+
+  { source: 'splice', target: 'grpo', type: 'stacks-with' },
+  { source: 'splice', target: 'rlvb', type: 'stacks-with' },
+  { source: 'splice', target: 'react-agent', type: 'stacks-with' },
+  { source: 'splice', target: 'process-reward', type: 'alternative-to' },
 
 ]
 
