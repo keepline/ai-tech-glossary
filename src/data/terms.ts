@@ -476,7 +476,7 @@ export const terms: Term[] = [
     zh: '多词元预测',
     category: '训练与对齐',
     explanation:
-      'Multi-Token Prediction：预训练时并行预测多个未来 token（DeepSeek / Meta 等路线），提高样本效率，并天然支持自投机解码。Soft-MTP（2026）进一步从 MTP 交叉熵梯度中剥离噪声残差，仅保留指向 NTP 的 KL 自蒸馏——改动一行、无额外参数，使 MTP 更稳、更利于投机解码与零样本。',
+      'Multi-Token Prediction：预训练时并行预测多个未来 token（DeepSeek / Meta 等路线），提高样本效率，并天然支持自投机解码。Soft-MTP（2026）进一步从 MTP 交叉熵梯度中剥离噪声残差，仅保留指向 NTP 的 KL 自蒸馏——改动一行、无额外参数，使 MTP 更稳、更利于投机解码与零样本。DMTP（2026-11）则用原生 MTP 只起草块首 token，再把隐状态残差注入并行块草稿器，把预训练 MTP 接到 DFlash 一类服务侧草稿。',
     whyItMatters:
       'MTP 已成为常见预训练配方；Soft-MTP 让其在投机解码与零样本场景下更便宜、更稳，是训练侧接到推理加速的代表性接口。',
   },
@@ -643,6 +643,30 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'basersi',
+    en: 'BaseRSI',
+    zh: '无训练壳层内化的递归自改进（BaseRSI）',
+    category: '训练与对齐',
+    explanation:
+      'BaseRSI（香港中文大学（深圳）等，arXiv 2611.24578，2026-11）：把递归自改进从「围在基座外围的提示与工具壳层」写回基座权重的范式，称为 Recursive Harness Internalization。流程是：基座先改进自己的 Harness，再把 Harness 带来的增益通过无训练编辑写入权重，并在自身回答上反复进行。为避免只看输出的黑盒监督、以及预先固定编辑位点与强度，它提出 ReGap：用 Harness 在每一 Transformer 块单独造成的高维激活差作为监督，并在低维子空间里更新该块权重；再由 ReKey 把该信号回归写入每块少量 key-value 神经元，编辑的位点与强度由模型自己的回答测定。整个递归只需前向传播，不同位点的编辑可在同一检查点叠加而无需重拟合。在十项视觉推理基准上，BaseRSI 对基座视觉语言模型的提升同时覆盖分布内与留出任务。代码与权重已公开。',
+    whyItMatters:
+      '壳层上的增益若始终停在提示和工具里，基座本身不会变强。把 Harness 的贡献写成可叠加的无训练权重编辑，是 2026 把递归自改进从运行时脚手架迁回模型权重的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'maco-rl',
+    en: 'Maco-RL',
+    zh: '混合任务强化学习（Maco-RL）',
+    category: '训练与对齐',
+    explanation:
+      'Maco-RL（中科院自动化所 / 华为等，arXiv 2611.34703，2026-11）：面向混合任务强化学习（MixRL）的扩展方法，直接在统一策略上跨域训练，持续扩展智能体能力，而不再为每个域训练专家再做蒸馏。扩展时要同时稳住混合学习、分配 rollout 算力，并支持持续加域。Maco-RL 用基于配额的调度器做多任务域异步 rollout，平衡各域梯度贡献并缓解 off-policy 效应；正交地引入 Tri-Buffer Sampling（TBS），按掌握程度把样本分到三个缓冲，在保持已会能力的同时持续探索前沿。五基准实验中，它把 Qwen3.5-27B 的总分从 43.6 提到 54.2，再经持续加域到 60.1，达到当时 Qwen3.8-27B 所持的前沿，并再把该前沿向外推 5.7 分；相对单任务强化学习，同样用更少的策略更新算力取得更高成绩。',
+    whyItMatters:
+      '通用智能体若按任务分别做强化学习，再蒸馏到一个模型，扩展成本会快速上升。把多域 rollout 配额与按掌握度采样写成可扩展的混合训练配方，是 2026 用同一策略持续加域、把算力更直接变成能力的一条路径。',
+    yearHint: '2026',
+  },
+
   // ── 推理与效率 ────────────────────────────────────────
   {
     id: 'speculative-decoding',
@@ -650,7 +674,7 @@ export const terms: Term[] = [
     zh: '推测解码',
     category: '推理与效率',
     explanation:
-      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。',
+      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。DMTP 则让原生 MTP 先给出更稳的块首 token，再由 DFlash 类草稿器并行补齐后续，降低「首词被拒则整块作废」的浪费。',
     whyItMatters:
       '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等），并开始共享稀疏目标已经付过的选择成本。',
   },
@@ -938,6 +962,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'dmtp',
+    en: 'DMTP',
+    zh: 'MTP 引导的块并行草稿（DMTP）',
+    category: '推理与效率',
+    explanation:
+      'DMTP（阿里巴巴 Token Hub / 浙大等，arXiv 2611.37561，2026-11）：面向推测解码的协作草稿框架。DFlash 一类块并行草稿器一次前向即可提出整块候选，但自左向右验证时只要第一个 token 被拒，整块都会作废；目标模型自带的原生 MTP 模块首词更准、也更耐分布偏移，但多步串行会拖慢草稿。DMTP 让原生 MTP 只提出块首 token T1，再把该 token 的隐状态通过轻量残差注入其嵌入，由 DFlash / DFlash2 并行生成块内剩余续写，最后由目标模型一次验证整块。在 Qwen3.6-27B、Qwen3.6-35B-A3B 与 Qwen3.8-Next-120B 的短/长上下文负载上，它持续优于 DFlash 与 DFlash2，并在几乎所有负载上超过纯原生 MTP；长上下文上相对 DFlash2 的接受长度最高提升 35.64%，相对 DFlash 的服务吞吐提升 17.10%–23.75%。该方法与既有 MTP、DFlash 优化正交，并可接入 SpecForge / SGLang。',
+    whyItMatters:
+      '块并行草稿的吞吐瓶颈，往往是「第一个 token 错了，后面再准也作废」。用目标模型已经训练好的 MTP 稳住块首，再把并行草稿往后推一步，是 2026 把预训练 MTP 接到生产级块草稿器上的一条可落地路线。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1157,7 +1193,7 @@ export const terms: Term[] = [
     explanation:
       '围绕基础模型的执行脚手架：工具路由、状态/记忆、权限与安全哨兵、子 Agent 编排、校验与重试等运行时组件。模型负责推理，Harness 负责把推理落到可靠、可审计的多步执行。',
     whyItMatters:
-      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。',
+      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。',
     yearHint: '2025–2026',
   },
   {
@@ -1301,7 +1337,7 @@ export const terms: Term[] = [
     zh: '世界模型',
     category: '多模态',
     explanation:
-      '学习环境动态的预测模型：根据观测与动作（或相机/文本条件）预见下一状态或生成可交互的时空内容。2025–2026 在视频/交互世界生成与具身 VLA 中成为核心组件；2026 起 Genie 类与 L3G 等潜在三维记忆，以及 Cosmos 3 Nano、PAN 2 等开源交互/物理世界模型，把闭环仿真推到可用；世界-动作模型则进一步把「预测下一世界」与「输出可执行动作」写进同一模型；互惠世界模型把意图推理与视听实现放进同一全双工交互循环。WorldRuler 则用可执行的三维规则图，让交互世界在存档读档后仍服从用户自定义规则，并把规则效果准确实现到指定物体与属性。ShowNow（NUS Show Lab，2026-11）则用播放间隙预先准备多条动作条件的未来潜变量，把交互世界模型的输入到上屏中位延迟从约 620 ms 压到约 208 ms。',
+      '学习环境动态的预测模型：根据观测与动作（或相机/文本条件）预见下一状态或生成可交互的时空内容。2025–2026 在视频/交互世界生成与具身 VLA 中成为核心组件；2026 起 Genie 类与 L3G 等潜在三维记忆，以及 Cosmos 3 Nano、PAN 2 等开源交互/物理世界模型，把闭环仿真推到可用；世界-动作模型则进一步把「预测下一世界」与「输出可执行动作」写进同一模型；互惠世界模型把意图推理与视听实现放进同一全双工交互循环。WorldRuler 则用可执行的三维规则图，让交互世界在存档读档后仍服从用户自定义规则，并把规则效果准确实现到指定物体与属性。ShowNow（NUS Show Lab，2026-11）则用播放间隙预先准备多条动作条件的未来潜变量，把交互世界模型的输入到上屏中位延迟从约 620 ms 压到约 208 ms。LongWM-Bench（2026-11）把交互评测拉到 60–180 秒 rollout，发现外观一致性相近的模型在回访记忆上可以差很远，场景能否连贯演化仍是普遍短板。',
     whyItMatters:
       '连接「会看会说」的 VLM 与「会做」的 VLA/Agent：没有可复用的世界动态，长程规划与仿真迁移就很难扩展；实时交互世界生成把世界模型从控制论概念推到生成式媒体与机器人共用的技术层。',
     yearHint: '2024–2026',
@@ -2336,6 +2372,21 @@ export const edges: Edge[] = [
   { source: 'splice', target: 'rlvb', type: 'stacks-with' },
   { source: 'splice', target: 'react-agent', type: 'stacks-with' },
   { source: 'splice', target: 'process-reward', type: 'alternative-to' },
+
+  { source: 'basersi', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'basersi', target: 'a-rsi', type: 'stacks-with' },
+  { source: 'basersi', target: 'weight-space-programming', type: 'stacks-with' },
+  { source: 'basersi', target: 'vlm', type: 'stacks-with' },
+
+  { source: 'maco-rl', target: 'grpo', type: 'stacks-with' },
+  { source: 'maco-rl', target: 'splice', type: 'stacks-with' },
+  { source: 'maco-rl', target: 'react-agent', type: 'stacks-with' },
+  { source: 'maco-rl', target: 'agent-harness', type: 'stacks-with' },
+
+  { source: 'dmtp', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'dmtp', target: 'mtp', type: 'stacks-with' },
+  { source: 'dmtp', target: 'g-mtp', type: 'alternative-to' },
+  { source: 'dmtp', target: 'dfly2', type: 'stacks-with' },
 
 ]
 
