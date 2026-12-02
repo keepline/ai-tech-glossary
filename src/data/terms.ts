@@ -122,9 +122,9 @@ export const terms: Term[] = [
     zh: '循环深度 Transformer',
     category: '模型架构',
     explanation:
-      'Looped Transformer（亦称 recurrent-depth / Universal Transformer）：用同一组共享层反复迭代，以「循环次数 R」换有效深度，参数量几乎不增。ARLoop（2026-11）把 Attention Residuals 接到循环深度上，用滑动窗口深度注意力选择复用哪些中间残差；1.2B、0.5T token、R=3 的开源检查点可在多项基准上超过 Huginn-3.5B，并与更大预算的非循环模型接近（arXiv 2611.05234）。Dory1.0-4B（arXiv 2611.03998）进一步把弹性深度写成单一检查点、可变循环块圈数，并在 RLVR 中用难度感知的 loop curriculum；解码侧 last-loop KV caching 使 KV 足迹约等于 1 圈。同期还有 Best-of-Depth、Ouro 等变体。Loopback Transformer（arXiv 2611.07226）则把残差改成分别存储各次块更新，用几何衰减与注意力独立控制输入强度和更新回读。Late Entry（arXiv 2611.24576）走与早退相反的解码策略：新 token 跳过前若干圈，直接进入最后 K 圈、对着已完成的深层上下文 KV 缓存计算；轻量微调对齐入口隐状态后，再以 Wake verification 让已提交 token 在关键路径外补完 1→T 圈。Ouro-2.6B（T=4）上 K=2 的贪心精确加速约 5.2×，Huginn-3.5B 在 T=64 时可达约 8.4×。Thinking Machines 于 2026-11-20 开源的 Inkling 2 Mini（Apache 2.0）把循环深度落到可本地部署的量产 MoE：24 层、26.4B 总参 / 3.4B 激活，中间 12 层共享权重循环 3 次（等效约 48 层应用、约 5.4B 有效激活），约 20GB NVFP4 足迹、上下文至 1M；循环中层带来约 1.51–1.91× 计算等价增益，并在 DeepSWE v1.1（48.2%）等开源 100B 以下模型中领先。Z.ai 于 2026-11-23 发布的 GLM-5.4 是首个旗舰级 Loop Transformer：在已预训练的 750B GLM-5 基座上续训（而非从零训练循环模型），78 层中的中间 28 层共享权重循环 2 次（约 106 次层应用）。为在该尺度稳住激活并控制部署成本，它引入按 token 的门控渐进更新（第一圈保守写残差、第二圈再放开）、跨圈稀疏 KV 共享叠加第二圈独立滑动窗口，以及复用第一圈稀疏注意力索引。30B 等参对照中，约多 10% 训练算力即可在数学、科学与长上下文上取得明显增益（如 AIME25 19.17→30.42、GPQA-Diamond 47.58→56.26），且输出常缩短约 10–14%。官方称其智力水平可对标 2T–3T 参数量模型，但尚未公布完整同尺度对照；已知限制是模型易陷入过长的「马拉松式思考」循环。LoopRes（NUS 等，arXiv 2611.31094，2026-11）则专门增强这条更便宜的「把已预训练模型改造成循环」路径：在 Attention Residuals 上加入可训练的 loop-aware key，并把残差窗口限制在最近 W 圈，使循环微调的收益显著超过普通 SFT。清华 Loop-Behind Decoding（2026-11）进一步拆开多圈收益：在 Dory-4B 上，额外循环的主要价值是给后续 token 留下更深的 Loop KV，而不是先把当前 token 再精炼一遍再读出；因此可在第一圈后读出，并将剩余圈与后续 token 流水并行，以接近一圈的 KV 与延迟保住多圈精度。ByteDance Seed 与华中科技大学等提出的 Mixture-of-Loops Transformer（MoLT，arXiv 2611.34923）则把跨圈连接从整条残差流改成以 KV 为记忆的 MoLA，并用 U 形编解码在 400B token 预训练上相对 OLMo3 取得约 1.7× 的验证 CE token 效率。Floodgates（EPFL 等，arXiv 2611.33896）则进一步表明浅圈不只预测当前词，还能对后续多个 mask token 做并行草稿，再以深圈做无损验证，在多种循环模型上最高约 7.5× 加速。',
+      'Looped Transformer（亦称 recurrent-depth / Universal Transformer）：用同一组共享层反复迭代，以「循环次数 R」换有效深度，参数量几乎不增。ARLoop（2026-11）把 Attention Residuals 接到循环深度上，用滑动窗口深度注意力选择复用哪些中间残差；1.2B、0.5T token、R=3 的开源检查点可在多项基准上超过 Huginn-3.5B，并与更大预算的非循环模型接近（arXiv 2611.05234）。Dory1.0-4B（arXiv 2611.03998）进一步把弹性深度写成单一检查点、可变循环块圈数，并在 RLVR 中用难度感知的 loop curriculum；解码侧 last-loop KV caching 使 KV 足迹约等于 1 圈。同期还有 Best-of-Depth、Ouro 等变体。Loopback Transformer（arXiv 2611.07226）则把残差改成分别存储各次块更新，用几何衰减与注意力独立控制输入强度和更新回读。Late Entry（arXiv 2611.24576）走与早退相反的解码策略：新 token 跳过前若干圈，直接进入最后 K 圈、对着已完成的深层上下文 KV 缓存计算；轻量微调对齐入口隐状态后，再以 Wake verification 让已提交 token 在关键路径外补完 1→T 圈。Ouro-2.6B（T=4）上 K=2 的贪心精确加速约 5.2×，Huginn-3.5B 在 T=64 时可达约 8.4×。Thinking Machines 于 2026-11-20 开源的 Inkling 2 Mini（Apache 2.0）把循环深度落到可本地部署的量产 MoE：24 层、26.4B 总参 / 3.4B 激活，中间 12 层共享权重循环 3 次（等效约 48 层应用、约 5.4B 有效激活），约 20GB NVFP4 足迹、上下文至 1M；循环中层带来约 1.51–1.91× 计算等价增益，并在 DeepSWE v1.1（48.2%）等开源 100B 以下模型中领先。Z.ai 于 2026-11-23 发布的 GLM-5.4 是首个旗舰级 Loop Transformer：在已预训练的 750B GLM-5 基座上续训（而非从零训练循环模型），78 层中的中间 28 层共享权重循环 2 次（约 106 次层应用）。为在该尺度稳住激活并控制部署成本，它引入按 token 的门控渐进更新（第一圈保守写残差、第二圈再放开）、跨圈稀疏 KV 共享叠加第二圈独立滑动窗口，以及复用第一圈稀疏注意力索引。30B 等参对照中，约多 10% 训练算力即可在数学、科学与长上下文上取得明显增益（如 AIME25 19.17→30.42、GPQA-Diamond 47.58→56.26），且输出常缩短约 10–14%。官方称其智力水平可对标 2T–3T 参数量模型，但尚未公布完整同尺度对照；已知限制是模型易陷入过长的「马拉松式思考」循环。LoopRes（NUS 等，arXiv 2611.31094，2026-11）则专门增强这条更便宜的「把已预训练模型改造成循环」路径：在 Attention Residuals 上加入可训练的 loop-aware key，并把残差窗口限制在最近 W 圈，使循环微调的收益显著超过普通 SFT。清华 Loop-Behind Decoding（2026-11）进一步拆开多圈收益：在 Dory-4B 上，额外循环的主要价值是给后续 token 留下更深的 Loop KV，而不是先把当前 token 再精炼一遍再读出；因此可在第一圈后读出，并将剩余圈与后续 token 流水并行，以接近一圈的 KV 与延迟保住多圈精度。ByteDance Seed 与华中科技大学等提出的 Mixture-of-Loops Transformer（MoLT，arXiv 2611.34923）则把跨圈连接从整条残差流改成以 KV 为记忆的 MoLA，并用 U 形编解码在 400B token 预训练上相对 OLMo3 取得约 1.7× 的验证 CE token 效率。Floodgates（EPFL 等，arXiv 2611.33896）则进一步表明浅圈不只预测当前词，还能对后续多个 mask token 做并行草稿，再以深圈做无损验证，在多种循环模型上最高约 7.5× 加速。上海 AI Lab 等提出的 TALA（Token-Anchored Latent Attention，arXiv 2611.39694）则针对 KV 随循环深度线性膨胀：从每个 token 的初始表示导出跨层、跨圈共享的基潜变量，再配上紧凑的阶段潜变量，等 token 预训练下 KV 缓存约压缩 12×，训练 FLOPs 约减 28.4%。',
     whyItMatters:
-      '把「加深」从堆参数改成可调的测试时算力轴；与 MoE 的专家扩容互补。ARLoop 的残差复用、Dory 的弹性深度与 last-loop KV 缓存，加上 Late Entry 用深层上下文缓存替代被跳过的前几圈，共同把循环 LLM 推到可训、可服务的 2026 主线。Inkling 2 Mini 给出可本地部署的开源循环 MoE 检查点；GLM-5.4 把「先训标准基座再改造成 Loop」推到 750B 旗舰；LoopRes 则让开源基座的循环微调真正拉开与普通 SFT 的差距。Loop-Behind 则表明，多圈服务不必把剩余循环留在当前 token 的关键路径上。MoLT 则表明，循环层之间该传递的也许不是整条残差流，而是可选择复用的 KV 记忆。Floodgates 则把浅圈做成多词元并行草稿，让循环模型的自投机解码不再只是「少圈写一个、多圈验一个」。',
+      '把「加深」从堆参数改成可调的测试时算力轴；与 MoE 的专家扩容互补。ARLoop 的残差复用、Dory 的弹性深度与 last-loop KV 缓存，加上 Late Entry 用深层上下文缓存替代被跳过的前几圈，共同把循环 LLM 推到可训、可服务的 2026 主线。Inkling 2 Mini 给出可本地部署的开源循环 MoE 检查点；GLM-5.4 把「先训标准基座再改造成 Loop」推到 750B 旗舰；LoopRes 则让开源基座的循环微调真正拉开与普通 SFT 的差距。Loop-Behind 则表明，多圈服务不必把剩余循环留在当前 token 的关键路径上。MoLT 则表明，循环层之间该传递的也许不是整条残差流，而是可选择复用的 KV 记忆。Floodgates 则把浅圈做成多词元并行草稿，让循环模型的自投机解码不再只是「少圈写一个、多圈验一个」。TALA 则表明，循环模型要可服务，还需要把可复用的词元表示从逐圈 KV 里抽出来共享。',
     yearHint: '2025–2026',
   },
 
@@ -387,7 +387,7 @@ export const terms: Term[] = [
     zh: '组相对策略优化',
     category: '训练与对齐',
     explanation:
-      'Group Relative Policy Optimization：对同一提示采样一组回答，用组内相对得分估计优势，减少对独立价值网络的依赖。广泛用于推理型模型的强化学习训练。在长程智能体任务上，一组 rollout 常全部得到零奖励，组内相对优势随之消失；SPLICE 等法则在失败轨迹中拼接当前策略接得住的短选项，为全失败组找回训练信号。',
+      'Group Relative Policy Optimization：对同一提示采样一组回答，用组内相对得分估计优势，减少对独立价值网络的依赖。广泛用于推理型模型的强化学习训练。在长程智能体任务上，一组 rollout 常全部得到零奖励，组内相对优势随之消失；SPLICE 等法则在失败轨迹中拼接当前策略接得住的短选项，为全失败组找回训练信号。训练与推理引擎不一致时，组内优势估计还会被离轨前向放大；Sampler Replay 把采样器的隐状态、logits 与路由回放到训练图，使更新更接近测试时真正运行的策略。',
     whyItMatters:
       '是「推理模型 / o1 风格」训练浪潮中的代表性算法变体，连接了可验证奖励与长链推理；也是 2026 长程智能体强化学习仍在修补的一组相对基线。',
     yearHint: '2024–2026',
@@ -664,6 +664,18 @@ export const terms: Term[] = [
       'Maco-RL（中科院自动化所 / 华为等，arXiv 2611.34703，2026-11）：面向混合任务强化学习（MixRL）的扩展方法，直接在统一策略上跨域训练，持续扩展智能体能力，而不再为每个域训练专家再做蒸馏。扩展时要同时稳住混合学习、分配 rollout 算力，并支持持续加域。Maco-RL 用基于配额的调度器做多任务域异步 rollout，平衡各域梯度贡献并缓解 off-policy 效应；正交地引入 Tri-Buffer Sampling（TBS），按掌握程度把样本分到三个缓冲，在保持已会能力的同时持续探索前沿。五基准实验中，它把 Qwen3.5-27B 的总分从 43.6 提到 54.2，再经持续加域到 60.1，达到当时 Qwen3.8-27B 所持的前沿，并再把该前沿向外推 5.7 分；相对单任务强化学习，同样用更少的策略更新算力取得更高成绩。',
     whyItMatters:
       '通用智能体若按任务分别做强化学习，再蒸馏到一个模型，扩展成本会快速上升。把多域 rollout 配额与按掌握度采样写成可扩展的混合训练配方，是 2026 用同一策略持续加域、把算力更直接变成能力的一条路径。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'sampler-replay',
+    en: 'Sampler Replay',
+    zh: '采样器回放（Sampler Replay）',
+    category: '训练与对齐',
+    explanation:
+      'Sampler Replay（Mila / Chandar Lab 等，arXiv 2611.41862，2026-11）：针对可验证奖励强化学习（RLVR）中的训练–推理不一致（train-inference mismatch, TIM）。既有算法常把问题看成「用有偏差的采样器 rollout 来训练训练器」，因而去修正训练器梯度；本文则主张真正要优化的是测试时在跑的采样器，训练器只是用来近似其梯度的机制。算法在推理时记录采样器的隐状态、logits 与 MoE 路由决策，训练前向中用直通估计（STE）把这些值回放到训练器，避免两边前向误差逐层累积，使反向更接近采样器的真实梯度。它在权重量化、激活/KV 量化、权重扰动与陈旧 rollout 等强 TIM 设定下训练更稳，并优于强基线；作者还证明，广泛使用的 Score Centering 是只回放 logits 的特例。还可配合 Activation Trust Weighting，对训练器与采样器隐状态分歧过大的 token 降权。',
+    whyItMatters:
+      'RLVR 的瓶颈常常不是算法公式，而是推理引擎与训练图在量化、内核与权重版本上已经不是同一个模型。把「训练采样器」写进前向回放，是 2026 把训练–推理缝合从损失修正推进到计算图对齐的一条高信号路线。',
     yearHint: '2026',
   },
 
@@ -974,6 +986,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'tala',
+    en: 'TALA / Shared Token Latents',
+    zh: '词元锚定潜在注意力（TALA）',
+    category: '推理与效率',
+    explanation:
+      'TALA（Token-Anchored Latent Attention；复旦 / 上海 AI Lab 等，arXiv 2611.39694，2026-11）：用共享词元潜变量打破循环 Transformer 的 KV 缓存瓶颈。标准注意力下，循环深度使 KV 随圈数线性增长；不同圈处理的是同一序列，表示既有可复用部分，也有各圈特有信息。预训练中的记忆共享实验表明，在存储压力下早期 KV 会被广泛复用，中间表示仍然有用，且把基表示的共享扩展到物理层还能同时提升质量并减少存储。TALA 因此从每个 token 的初始表示导出一份基潜变量，跨所有层与所有循环共享，再为每次层执行配备紧凑的阶段潜变量；物理层把基与当前阶段解码为键值并相加后再做注意力，投影权重跨圈共享。等 token 预训练对照中，相对普通循环 Transformer，TALA 约将 KV 缓存压缩 12×、训练 FLOPs 减少 28.4%，验证 NLL 更低，常识与 RULER-NIAH 均分更高；匹配训练 NLL 时训练算力效率约 1.92×，优势在更激进的 KV 压缩下更大，也可迁移到常规 Transformer。',
+    whyItMatters:
+      '循环深度若按标准注意力实现，KV 会把「多算几圈」的好处吃掉。把可复用的词元匹配函数沉到共享基潜变量、把上下文留给阶段潜变量，是 2026 让循环模型在更深计算下仍可服务的一条压缩主线。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1093,6 +1117,18 @@ export const terms: Term[] = [
       'GrepMem（2026-11）：面向长程 LLM Agent 的无损、无索引记忆。工作上下文接近上限时仍可摘要压缩以便继续推理，但完整交互（消息、工具调用、输出与摘要）写入一份只追加的纯文本日志，需要细节时由智能体按需调用 grep_history，用正则在日志里检索，无需嵌入、向量索引、记忆抽取或额外模型。作者用强化学习在五种上下文管理策略下训练 Qwen3.5-9B，并在多问研究会话、长流回忆与轨迹问答等五类任务上评估：ContextBench 准确率约 95–97%，有损基线最高约 21%；在 BCP-Multi 上比 SUPO 摘要高约 8.8 个百分点，并随输入流变长仍留在准确率–token 成本的帕累托前沿（arXiv 2611.25123）。',
     whyItMatters:
       '记忆系统常在「还不知道未来要什么」时就决定丢掉什么。把完整日志留给 grep、把工作上下文留给摘要，是 2026 给复杂记忆框架提供的一条廉价、无损基线——也更接近编程 Agent 已在用的文件搜索习惯。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'memryoshka',
+    en: 'Memryoshka',
+    zh: '套娃式自适应精度视频记忆（Memryoshka）',
+    category: 'RAG与记忆',
+    explanation:
+      'Memryoshka（2026-11）：面向流式视觉语言模型的免训练、自适应精度视频记忆（arXiv 2611.35456）。既有流式 VLM 记忆多在固定精度下选择、合并或丢弃视觉证据；作者观察到视觉 token 沿特征维高度可压缩、对下游精度损失很小，因此在固定存储预算下，保留更宽的时间覆盖、降低精度，往往优于只留下少量高精度观察。Memryoshka 把视觉 token 存成可渐进解码的嵌套比特流（更长前缀恢复更细细节），并用统一的「每比特定价」在帧、token 与精度之间分配存储；内存将满时只需截短或删除已存编码，不必回访或重编码过去帧。查询时用 CLIP 风格检索，按问题取出相关证据。在长视频与流式基准上，仅用约 7.2 MB 存储即可达到无上限全精度记忆的平均精度，约为存储一小时全精度视觉 token 的千分之一，并明显优于既有视觉记忆基线。代码已开源。',
+    whyItMatters:
+      '流式多模态助手的记忆预算是硬约束：丢帧会忘，保高精度又装不下。按同一比特价格同时调节覆盖面与精度，是 2026 给长视频 VLM 提供可检索、免训练长期视觉记忆的一条高信号路径。',
     yearHint: '2026',
   },
 
@@ -2387,6 +2423,22 @@ export const edges: Edge[] = [
   { source: 'dmtp', target: 'mtp', type: 'stacks-with' },
   { source: 'dmtp', target: 'g-mtp', type: 'alternative-to' },
   { source: 'dmtp', target: 'dfly2', type: 'stacks-with' },
+
+  { source: 'sampler-replay', target: 'grpo', type: 'stacks-with' },
+  { source: 'sampler-replay', target: 'moe', type: 'stacks-with' },
+  { source: 'sampler-replay', target: 'gptq-awq', type: 'stacks-with' },
+  { source: 'sampler-replay', target: 'kv-cache', type: 'stacks-with' },
+
+  { source: 'tala', target: 'looped-transformer', type: 'stacks-with' },
+  { source: 'tala', target: 'kv-cache', type: 'enables' },
+  { source: 'tala', target: 'mla', type: 'stacks-with' },
+  { source: 'tala', target: 'loopvq', type: 'stacks-with' },
+  { source: 'tala', target: 'transformer', type: 'stacks-with' },
+
+  { source: 'memryoshka', target: 'vlm', type: 'stacks-with' },
+  { source: 'memryoshka', target: 'memory-agent', type: 'stacks-with' },
+  { source: 'memryoshka', target: 'long-context', type: 'stacks-with' },
+  { source: 'memryoshka', target: 'deltarae', type: 'stacks-with' },
 
 ]
 
