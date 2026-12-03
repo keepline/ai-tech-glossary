@@ -678,6 +678,17 @@ export const terms: Term[] = [
       'RLVR 的瓶颈常常不是算法公式，而是推理引擎与训练图在量化、内核与权重版本上已经不是同一个模型。把「训练采样器」写进前向回放，是 2026 把训练–推理缝合从损失修正推进到计算图对齐的一条高信号路线。',
     yearHint: '2026',
   },
+  {
+    id: 'envopt',
+    en: 'EnvOpt',
+    zh: '闭环环境优化（EnvOpt）',
+    category: '训练与对齐',
+    explanation:
+      'EnvOpt（微软等，AgentOpt 系列，arXiv 2611.41901，2026-11）：面向工具使用智能体的数据中心递归自改进（RSI）框架。智能体的训练数据是可执行环境，必须把「观察到的行为 → 训练意图 → 可执行实现 → 学习结果」连成可追溯闭环；即便强数据智能体也常在行为分析、环境实现与跨轮反馈上断开。EnvOpt 用可追溯行为图（TBM）暴露反复出现的模式，用迭代环境构建（IEC）把训练目标忠实实现为可执行环境与任务，再用目标条件上下文精炼（TCR）把训练与评测反馈组织回下一轮数据决策。这把环境生成从互不衔接的单次尝试，变成随目标模型变化而调整的闭环数据改进。在 τ²-Bench、BFCL-v4 与 AppWorld 上，三项基准平均分别给 Qwen3-4B / 8B / 30B-A3B 带来约 16.22、7.40 与 6.36 个百分点的提升，整体随迭代上升；对照的原味数据智能体则波动、无法持续改进。原味 Codex 智能体生成的训练任务中仅约 21.4% 在 rollout 间出现奖励变化。训练阶段使用 GRPO。',
+    whyItMatters:
+      '工具智能体的 RSI 瓶颈往往不是再换一套损失，而是训练环境无法随着模型一起被可靠改写。把环境演化写成可追溯的闭环，是 2026 把数据面递归自改进从「再生成一批题」推进到可持续改进的一条高信号路线。',
+    yearHint: '2026',
+  },
 
   // ── 推理与效率 ────────────────────────────────────────
   {
@@ -1229,7 +1240,7 @@ export const terms: Term[] = [
     explanation:
       '围绕基础模型的执行脚手架：工具路由、状态/记忆、权限与安全哨兵、子 Agent 编排、校验与重试等运行时组件。模型负责推理，Harness 负责把推理落到可靠、可审计的多步执行。',
     whyItMatters:
-      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。',
+      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。Freehand 则把 Bitter Lesson 用到壳层本身：给前沿模型只留 shell、可编辑记忆与资源计量，说明预设对弱模型是拐杖、对强模型可能变成笼子。',
     yearHint: '2025–2026',
   },
   {
@@ -1329,6 +1340,17 @@ export const terms: Term[] = [
       'TransHarness（华中科技大学等，arXiv 2611.33757，2026-11）：针对「Harness 演化容易过拟合演化基准、换任务就失效」的可迁移演化方法。它从同一任务的成功–失败对照中演化干预策略，把执行上下文触发器与诊断性指导配对，使校验与纠正能超出源执行本身；再用跨任务回放与独立语义筛选，只保留会按当前任务证据有选择地介入、而不是复述源任务解法的策略。仅用 300 条分布外源轨迹，即可在多个强模型与不同成熟度的 Harness 上提升目标基准：DeepSWE v1.1 达 76.4%、Terminal-Bench 2.1 达 95.5%，分别比当时最强基线 GPT-6 Astra 高 2.4 与 5.6 个百分点。',
     whyItMatters:
       '不改模型权重也能靠演化 Harness 提高编程智能体分数，但增益若只对演化集有效就没有工程价值。把可迁移性写成显式目标，是 2026 让运行时壳层进化走出基准过拟合的一条高信号路线。',
+    yearHint: '2026',
+  },
+  {
+    id: 'freehand',
+    en: 'Freehand',
+    zh: '自由手壳层（Freehand）',
+    category: 'Agent与工具',
+    explanation:
+      'Freehand（微软亚洲研究院等，AgentOpt 系列，arXiv 2612.02442，2026-12）：把 Bitter Lesson 用到 Agent Harness。主流壳层常在见任务之前就替模型定好策略提示、工具集与超时、以及阈值压缩记忆；这对弱模型是拐杖，对前沿模型却可能成为笼子。Freehand 只保留观察–推理–行动循环，把策略、执行与工作记忆全部交回模型：约 200 词的描述性提示只说明循环与接口如何运作；唯一工具是 bash(command, timeout_s?)，模型按任务自己拼工具与脚本；把对话历史暴露为可编辑的 transcript.json，并在每轮附上一行状态页脚（轮次、上下文大小、累计 token/费用与耗时），由模型自己决定何时剪裁记忆。在五个领域、三个前沿模型家族的 11 项设定上，它全面超过各模型官方壳层（Codex、Claude Code、Gemini CLI），平均高 5.1 分、成本低 49%，对照重跑中其他壳层还慢 17–62%；对更弱档模型则官方壳层重新占优。',
+    whyItMatters:
+      '「模型能力只是一半，另一半是 Harness」之后，壳层该不该替模型做决定，取决于模型有多强。把壳层减到 shell、可编辑记忆与资源计量，是 2026 把 Bitter Lesson 写进 Agent 运行时的一条高信号路线。',
     yearHint: '2026',
   },
 
@@ -1597,7 +1619,7 @@ export const terms: Term[] = [
     explanation:
       '用强模型对其他模型输出打分或偏好比较，以近似人类评估。成本低、可扩展，但存在位置偏见与自我偏好等偏差。',
     whyItMatters:
-      '已成为研发迭代的默认评估手段之一；也迫使社区更认真对待评测可信度。',
+      '已成为研发迭代的默认评估手段之一；也迫使社区更认真对待评测可信度。EvalOpt 进一步在不改裁判模型权重的前提下，用人类反馈演化评委的提示、工具与计分程序，把「用 LLM 当评委」从固定提示推进到可诊断、可迭代的评测壳层。',
   },
   {
     id: 'arena-eval',
@@ -1708,6 +1730,17 @@ export const terms: Term[] = [
       'SPILLWAY（SAINT Machines / KAIST 等，2026-11）：面向工具调用 Agent 的提示注入运行时防御，把「入口消毒」与「出口准入」拆开、再用证据衔接。入口侧用固定规则去掉伪造聊天回合与指令状片段，并保留删掉的文本作为证据；出口侧的确定性「地板」只在副作用调用的目标（收款账户、收件人、URL 等）来自用户任务、只读工具的类型化身份字段或固定委派规则时放行，不把自由文本里的地址编入身份索引。被消毒删掉的目标不得经本地裁判恢复。在多个骨干与 AgentDojo 套件上，标准模板注入把动作重定向到攻击者目标的成功率为零，几乎不额外调用模型（arXiv 2611.07222）。',
     whyItMatters:
       '许多防护把「这步能不能执行」交给另一个可能读到攻击文本的语言模型。把目的地核查写成不依赖模型的类型化查找，是 2026 给邮件/支付类 Agent 提供可审计拒绝下限、并与 LLMON / Guardrails 互补的一条系统路线。',
+    yearHint: '2026',
+  },
+  {
+    id: 'evalopt',
+    en: 'EvalOpt',
+    zh: '评委演化优化（EvalOpt）',
+    category: '评测与安全',
+    explanation:
+      'EvalOpt（微软等，AgentOpt 系列，arXiv 2612.02431，2026-12）：在不更新基座模型权重的前提下，用人类反馈演化开放任务的智能体评委。评委的可编辑配置包括提示、工具使用、组件连接与计分规则；对每个输出独立打分，不偷看对照输出或人类偏好。它用基于分歧的偏好挖掘，按同一质量维度上不同信号源的冲突排序该询问哪些对比，并保留随机锚点以发现信号共享的错误；再用深度优先的评委演化，把「目标失败 + 拟定修正」作为改进方向跨多次修订保持下去——一次不成功的修订不必结束该方向，执行诊断可指导继续修、暂存或回滚。在 19 个领域的留出决定性对比上达到 69.6% 准确率，比初始 Seed 高 8.0 个百分点，比最强基线 GEPA 高 5.5 个百分点（匹配反馈与搜索预算）。',
+    whyItMatters:
+      '开放任务很难把人类判断写成固定可执行程序，只训练或只改提示也常常对不齐。把评委本身做成可诊断、可演化的壳层，是 2026 让 LLM-as-Judge 从一次性提示走向可持续校准的一条高信号路线。',
     yearHint: '2026',
   },
 
@@ -2440,7 +2473,25 @@ export const edges: Edge[] = [
   { source: 'memryoshka', target: 'long-context', type: 'stacks-with' },
   { source: 'memryoshka', target: 'deltarae', type: 'stacks-with' },
 
+  { source: 'envopt', target: 'a-rsi', type: 'stacks-with' },
+  { source: 'envopt', target: 'grpo', type: 'stacks-with' },
+  { source: 'envopt', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'envopt', target: 'tool-calling', type: 'stacks-with' },
+  { source: 'envopt', target: 'basersi', type: 'stacks-with' },
+
+  { source: 'freehand', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'freehand', target: 'transharness', type: 'alternative-to' },
+  { source: 'freehand', target: 'memory-agent', type: 'stacks-with' },
+  { source: 'freehand', target: 'react-agent', type: 'stacks-with' },
+  { source: 'freehand', target: 'tool-calling', type: 'stacks-with' },
+
+  { source: 'evalopt', target: 'llm-judge', type: 'evolved-from' },
+  { source: 'evalopt', target: 'arena-eval', type: 'stacks-with' },
+  { source: 'evalopt', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'evalopt', target: 'envopt', type: 'stacks-with' },
+
 ]
+
 
 
 
