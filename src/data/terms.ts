@@ -85,9 +85,9 @@ export const terms: Term[] = [
     zh: '潜在稀疏注意力',
     category: '模型架构',
     explanation:
-      'Latent Sparse Attention：在学习到的潜在空间对 key 做层次聚类，以亚二次复杂度支撑超长上下文（报道可达约 1000 万 token）。蒸馏变体在 Qwen/GLM 等上相对全注意力可带来大幅 prefill/decode 加速。有别于 MLA 的 KV 压缩与 GQA/MQA 的头共享，走的是潜在空间稀疏检索路径。',
+      'Latent Sparse Attention：在学习到的潜在空间对 key 做层次聚类，以亚二次复杂度支撑超长上下文（报道可达约 1000 万 token）。蒸馏变体在 Qwen/GLM 等上相对全注意力可带来大幅 prefill/decode 加速。有别于 MLA 的 KV 压缩与 GQA/MQA 的头共享，走的是潜在空间稀疏检索路径。MSA2 则组合 KV 共享 MQA、细粒度块稀疏与压缩多头索引，是同一年把稀疏注意力写进旗舰模型的另一条路径。',
     whyItMatters:
-      '把「能塞进多长」与「算得起」拆开：在不退回稠密全注意力的前提下扩展上下文，是 2026 超长上下文架构的一条高信号路线，与 MLA、FlashAttention 互补而非简单替代。',
+      '把「能塞进多长」与「算得起」拆开：在不退回稠密全注意力的前提下扩展上下文，是 2026 超长上下文架构的一条高信号路线，与 MLA、FlashAttention 以及 MSA2 的块稀疏索引路径互补而非简单替代。',
     yearHint: '2026',
   },
 
@@ -346,6 +346,19 @@ export const terms: Term[] = [
       'DiCALM（Le / Pham / Nguyen，arXiv 2611.33919，将发表于 EACL 2027）：把 LFM2 / LFM2.5 这类卷积–注意力混合模型，从自回归转换为掩码扩散生成的配方。既有 AR→扩散改造多半针对全注意力架构；DiCALM 逐步把 LFM2 的因果门控卷积扩展为可同时看局部双向上下文，再配合掩码预热与 AR–扩散联合训练，并把卷积与 GQA 接到块内双向去噪，同时保留提示预填充与 KV 缓存的因果更新。在 350M 与 1.2B 上，转换后的模型与同数据微调的 LFM2.5 自回归对照质量相当，平均吞吐约 1.4×（分别约 1.42× 与 1.43×），最高约 1.79×（解码用块大小 32 与基于置信度阈值的 PARD 策略）。',
     whyItMatters:
       '扩散语言模型要走进端侧与混合骨干，不能只会改满注意力 Transformer。把高效卷积–注意力模型转成可并行解掩码生成，是 2026 把 DLM 从「全注意力实验室架构」推到小模型与设备端的一条转换路径。',
+    yearHint: '2026',
+  },
+
+
+  {
+    id: 'msa2',
+    en: 'MSA2 / MiniMax Sparse Attention 2',
+    zh: 'MiniMax 稀疏注意力 2（MSA2）',
+    category: '模型架构',
+    explanation:
+      'MSA2（MiniMax Sparse Attention 2，MiniMax，2026-12，随 M4 发布）：面向超长上下文与有限 HBM 的稀疏注意力，被用在 MiniMax M4 全部 68 个注意力层。它把 KV 共享的 Multi-Query Attention、细粒度块稀疏注意力、压缩多头索引与两层前瞻索引预测组合在一起，使每 token 的 KV 缓存需求相对前代降低约 4×，prefilling 与 decoding 吞吐分别提升约 4.48× 与 8×。M4 本身是原生多模态 MoE（总参约 2.74T、每 token 激活约 66B、上下文 100 万 token）。',
+    whyItMatters:
+      '在国产芯片 HBM 更紧的约束下，把稀疏检索写成旗舰模型的默认注意力，是 2026 用架构换显存、让超长上下文强化学习跑得起的一条高信号路线。与潜在稀疏注意力走不同的分块/索引路径，并与 MFlashKV 的 SSD 卸载互补。',
     yearHint: '2026',
   },
 
@@ -690,6 +703,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'memrsi',
+    en: 'MemRSI',
+    zh: '递归策略–壳层演化的记忆自改进（MemRSI）',
+    category: '训练与对齐',
+    explanation:
+      'MemRSI（Recursive Policy–Harness Evolution，arXiv 2611.36706，2026-11）：训练可自我改进的记忆管理智能体。管理器把会话写入带来源链接的持久记忆库，固定读出器据此答题，答题质量作为反馈；先用 SFT 建立合法事务结构，再用 SC-GRPO 在初始壳层 H0 下训练至验证性能饱和。此后进入递归策略–壳层演化：管理器根据失败轨迹诊断报告，提出对壳层三部件之一的修订——H mem（记忆如何构建与检索）、H sig（测什么、如何变成奖励）、H opt（奖励如何进入策略更新）——按固定预算再训，仅当验证分数上升才保留该对 (θ, H)。保留下来的修订几乎都落在 H sig 或 H opt（按操作细化信用分配），只改 H mem 反而降分。在三项多模态长期对话记忆基准上，相对最强受控基线平均评委分提高 8.6 分；在 Mem-Gallery 上，9B 管理器经该环从 85.6 提到 88.0。',
+    whyItMatters:
+      '记忆智能体的 RSI 往往卡在「策略已经饱和，但反馈规则还是训练前写死的那一套」。让当前策略诊断自己的失败并改写训练壳层，是 2026 把递归自改进从改环境、改任务池，推进到改信用分配的一条高信号路线；与 EnvOpt（演化训练环境）和 BaseRSI（把壳层增益写回权重）互补。',
+    yearHint: '2026',
+  },
+
   // ── 推理与效率 ────────────────────────────────────────
   {
     id: 'speculative-decoding',
@@ -803,9 +829,9 @@ export const terms: Term[] = [
     zh: '键值缓存',
     category: '推理与效率',
     explanation:
-      '缓存已生成 token 的注意力键与值，避免逐步解码时重复计算。是自回归推理的内存与带宽瓶颈所在。',
+      '缓存已生成 token 的注意力键与值，避免逐步解码时重复计算。是自回归推理的内存与带宽瓶颈所在。MFlashKV 进一步把冷 KV 卸载到 SSD，只把热块与索引留在 HBM。',
     whyItMatters:
-      '几乎所有推理优化（量化、分页、MLA、前缀缓存）都围绕如何缩小或复用 KV Cache。',
+      '几乎所有推理优化（量化、分页、MLA、前缀缓存，以及 MFlashKV 这类 SSD 卸载）都围绕如何缩小或复用 KV Cache。',
   },
   {
     id: 'gptq-awq',
@@ -1009,6 +1035,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'mflashkv',
+    en: 'MFlashKV',
+    zh: '闪存卸载键值缓存（MFlashKV）',
+    category: '推理与效率',
+    explanation:
+      'MFlashKV（MiniMax，2026-12，与 MSA2 一同随 M4 发布）：解码期把绝大部分 KV 缓存卸载到 SSD，HBM 只保留热块与索引。对必须实时从 SSD 读回的 KV 块，用前瞻机制把索引计算与加载完全隐藏在上一层计算之后，从而在不明显增加延迟的前提下大幅降低解码期 HBM 占用。配合 MSA2，M4 可在华为 950DT、平头哥镇武 M890 SuperNode 等国产芯片上充分利用算力；在 100 TPS 输出下，950DT 上的 M4 吞吐可达到 SemiAnalysis 所引 Kimi K3.1 在 GB300 上的约 3×，尽管 950DT 的 HBM 容量与算力分别只有 GB300 的约 50% 与 13%。',
+    whyItMatters:
+      '长上下文的瓶颈越来越不是算力，而是 HBM 装不下 KV。把热块留在显存、冷块放到闪存，并用层间前瞻遮住加载延迟，是 2026 把 KV 管理从「分页/压缩/淘汰」再推进到存储层次的一条系统路线，也让有限 HBM 的国产集群能撑起百万级上下文的强化学习。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1078,7 +1117,7 @@ export const terms: Term[] = [
     zh: 'Agent 记忆系统',
     category: 'RAG与记忆',
     explanation:
-      '为 Agent 设计的短期工作记忆与长期持久记忆（摘要、向量库、结构化档案），使其跨会话保持一致性与个性化。',
+      '为 Agent 设计的短期工作记忆与长期持久记忆（摘要、向量库、结构化档案），使其跨会话保持一致性与个性化。MemRSI 则让记忆管理器在策略饱和后，递归改写自己的训练壳层（尤其是信用分配），把记忆质量的提升从「再训一轮」变成可验证的自改进环。',
     whyItMatters:
       '没有可靠记忆，Agent 很难从「单次工具调用」进化为「可持续助手」。',
   },
@@ -1240,7 +1279,7 @@ export const terms: Term[] = [
     explanation:
       '围绕基础模型的执行脚手架：工具路由、状态/记忆、权限与安全哨兵、子 Agent 编排、校验与重试等运行时组件。模型负责推理，Harness 负责把推理落到可靠、可审计的多步执行。',
     whyItMatters:
-      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。Freehand 则把 Bitter Lesson 用到壳层本身：给前沿模型只留 shell、可编辑记忆与资源计量，说明预设对弱模型是拐杖、对强模型可能变成笼子。',
+      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。Freehand 则把 Bitter Lesson 用到壳层本身：给前沿模型只留 shell、可编辑记忆与资源计量，说明预设对弱模型是拐杖、对强模型可能变成笼子。MemRSI 把 Harness 用到记忆智能体的训练环：在策略饱和后递归修订反馈与优化规则，而不是只改运行时工具壳。',
     yearHint: '2025–2026',
   },
   {
@@ -2489,6 +2528,24 @@ export const edges: Edge[] = [
   { source: 'evalopt', target: 'arena-eval', type: 'stacks-with' },
   { source: 'evalopt', target: 'agent-harness', type: 'stacks-with' },
   { source: 'evalopt', target: 'envopt', type: 'stacks-with' },
+
+  { source: 'msa2', target: 'gqa-mqa', type: 'evolved-from' },
+  { source: 'msa2', target: 'latent-sparse-attention', type: 'alternative-to' },
+  { source: 'msa2', target: 'kv-cache', type: 'enables' },
+  { source: 'msa2', target: 'moe', type: 'stacks-with' },
+  { source: 'msa2', target: 'long-context', type: 'enables' },
+
+  { source: 'mflashkv', target: 'msa2', type: 'stacks-with' },
+  { source: 'mflashkv', target: 'kv-cache', type: 'evolved-from' },
+  { source: 'mflashkv', target: 'paged-attention', type: 'stacks-with' },
+  { source: 'mflashkv', target: 'long-context', type: 'enables' },
+
+  { source: 'memrsi', target: 'memory-agent', type: 'enables' },
+  { source: 'memrsi', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'memrsi', target: 'a-rsi', type: 'stacks-with' },
+  { source: 'memrsi', target: 'basersi', type: 'stacks-with' },
+  { source: 'memrsi', target: 'envopt', type: 'stacks-with' },
+  { source: 'memrsi', target: 'grpo', type: 'stacks-with' },
 
 ]
 
