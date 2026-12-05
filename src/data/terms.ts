@@ -122,9 +122,9 @@ export const terms: Term[] = [
     zh: '循环深度 Transformer',
     category: '模型架构',
     explanation:
-      'Looped Transformer（亦称 recurrent-depth / Universal Transformer）：用同一组共享层反复迭代，以「循环次数 R」换有效深度，参数量几乎不增。ARLoop（2026-11）把 Attention Residuals 接到循环深度上，用滑动窗口深度注意力选择复用哪些中间残差；1.2B、0.5T token、R=3 的开源检查点可在多项基准上超过 Huginn-3.5B，并与更大预算的非循环模型接近（arXiv 2611.05234）。Dory1.0-4B（arXiv 2611.03998）进一步把弹性深度写成单一检查点、可变循环块圈数，并在 RLVR 中用难度感知的 loop curriculum；解码侧 last-loop KV caching 使 KV 足迹约等于 1 圈。同期还有 Best-of-Depth、Ouro 等变体。Loopback Transformer（arXiv 2611.07226）则把残差改成分别存储各次块更新，用几何衰减与注意力独立控制输入强度和更新回读。Late Entry（arXiv 2611.24576）走与早退相反的解码策略：新 token 跳过前若干圈，直接进入最后 K 圈、对着已完成的深层上下文 KV 缓存计算；轻量微调对齐入口隐状态后，再以 Wake verification 让已提交 token 在关键路径外补完 1→T 圈。Ouro-2.6B（T=4）上 K=2 的贪心精确加速约 5.2×，Huginn-3.5B 在 T=64 时可达约 8.4×。Thinking Machines 于 2026-11-20 开源的 Inkling 2 Mini（Apache 2.0）把循环深度落到可本地部署的量产 MoE：24 层、26.4B 总参 / 3.4B 激活，中间 12 层共享权重循环 3 次（等效约 48 层应用、约 5.4B 有效激活），约 20GB NVFP4 足迹、上下文至 1M；循环中层带来约 1.51–1.91× 计算等价增益，并在 DeepSWE v1.1（48.2%）等开源 100B 以下模型中领先。Z.ai 于 2026-11-23 发布的 GLM-5.4 是首个旗舰级 Loop Transformer：在已预训练的 750B GLM-5 基座上续训（而非从零训练循环模型），78 层中的中间 28 层共享权重循环 2 次（约 106 次层应用）。为在该尺度稳住激活并控制部署成本，它引入按 token 的门控渐进更新（第一圈保守写残差、第二圈再放开）、跨圈稀疏 KV 共享叠加第二圈独立滑动窗口，以及复用第一圈稀疏注意力索引。30B 等参对照中，约多 10% 训练算力即可在数学、科学与长上下文上取得明显增益（如 AIME25 19.17→30.42、GPQA-Diamond 47.58→56.26），且输出常缩短约 10–14%。官方称其智力水平可对标 2T–3T 参数量模型，但尚未公布完整同尺度对照；已知限制是模型易陷入过长的「马拉松式思考」循环。LoopRes（NUS 等，arXiv 2611.31094，2026-11）则专门增强这条更便宜的「把已预训练模型改造成循环」路径：在 Attention Residuals 上加入可训练的 loop-aware key，并把残差窗口限制在最近 W 圈，使循环微调的收益显著超过普通 SFT。清华 Loop-Behind Decoding（2026-11）进一步拆开多圈收益：在 Dory-4B 上，额外循环的主要价值是给后续 token 留下更深的 Loop KV，而不是先把当前 token 再精炼一遍再读出；因此可在第一圈后读出，并将剩余圈与后续 token 流水并行，以接近一圈的 KV 与延迟保住多圈精度。ByteDance Seed 与华中科技大学等提出的 Mixture-of-Loops Transformer（MoLT，arXiv 2611.34923）则把跨圈连接从整条残差流改成以 KV 为记忆的 MoLA，并用 U 形编解码在 400B token 预训练上相对 OLMo3 取得约 1.7× 的验证 CE token 效率。Floodgates（EPFL 等，arXiv 2611.33896）则进一步表明浅圈不只预测当前词，还能对后续多个 mask token 做并行草稿，再以深圈做无损验证，在多种循环模型上最高约 7.5× 加速。上海 AI Lab 等提出的 TALA（Token-Anchored Latent Attention，arXiv 2611.39694）则针对 KV 随循环深度线性膨胀：从每个 token 的初始表示导出跨层、跨圈共享的基潜变量，再配上紧凑的阶段潜变量，等 token 预训练下 KV 缓存约压缩 12×，训练 FLOPs 约减 28.4%。',
+      'Looped Transformer（亦称 recurrent-depth / Universal Transformer）：用同一组共享层反复迭代，以「循环次数 R」换有效深度，参数量几乎不增。ARLoop（2026-11）把 Attention Residuals 接到循环深度上，用滑动窗口深度注意力选择复用哪些中间残差；1.2B、0.5T token、R=3 的开源检查点可在多项基准上超过 Huginn-3.5B，并与更大预算的非循环模型接近（arXiv 2611.05234）。Dory1.0-4B（arXiv 2611.03998）进一步把弹性深度写成单一检查点、可变循环块圈数，并在 RLVR 中用难度感知的 loop curriculum；解码侧 last-loop KV caching 使 KV 足迹约等于 1 圈。同期还有 Best-of-Depth、Ouro 等变体。Loopback Transformer（arXiv 2611.07226）则把残差改成分别存储各次块更新，用几何衰减与注意力独立控制输入强度和更新回读。Late Entry（arXiv 2611.24576）走与早退相反的解码策略：新 token 跳过前若干圈，直接进入最后 K 圈、对着已完成的深层上下文 KV 缓存计算；轻量微调对齐入口隐状态后，再以 Wake verification 让已提交 token 在关键路径外补完 1→T 圈。Ouro-2.6B（T=4）上 K=2 的贪心精确加速约 5.2×，Huginn-3.5B 在 T=64 时可达约 8.4×。Thinking Machines 于 2026-11-20 开源的 Inkling 2 Mini（Apache 2.0）把循环深度落到可本地部署的量产 MoE：24 层、26.4B 总参 / 3.4B 激活，中间 12 层共享权重循环 3 次（等效约 48 层应用、约 5.4B 有效激活），约 20GB NVFP4 足迹、上下文至 1M；循环中层带来约 1.51–1.91× 计算等价增益，并在 DeepSWE v1.1（48.2%）等开源 100B 以下模型中领先。Z.ai 于 2026-11-23 发布的 GLM-5.4 是首个旗舰级 Loop Transformer：在已预训练的 750B GLM-5 基座上续训（而非从零训练循环模型），78 层中的中间 28 层共享权重循环 2 次（约 106 次层应用）。为在该尺度稳住激活并控制部署成本，它引入按 token 的门控渐进更新（第一圈保守写残差、第二圈再放开）、跨圈稀疏 KV 共享叠加第二圈独立滑动窗口，以及复用第一圈稀疏注意力索引。30B 等参对照中，约多 10% 训练算力即可在数学、科学与长上下文上取得明显增益（如 AIME25 19.17→30.42、GPQA-Diamond 47.58→56.26），且输出常缩短约 10–14%。官方称其智力水平可对标 2T–3T 参数量模型，但尚未公布完整同尺度对照；已知限制是模型易陷入过长的「马拉松式思考」循环。LoopRes（NUS 等，arXiv 2611.31094，2026-11）则专门增强这条更便宜的「把已预训练模型改造成循环」路径：在 Attention Residuals 上加入可训练的 loop-aware key，并把残差窗口限制在最近 W 圈，使循环微调的收益显著超过普通 SFT。清华 Loop-Behind Decoding（2026-11）进一步拆开多圈收益：在 Dory-4B 上，额外循环的主要价值是给后续 token 留下更深的 Loop KV，而不是先把当前 token 再精炼一遍再读出；因此可在第一圈后读出，并将剩余圈与后续 token 流水并行，以接近一圈的 KV 与延迟保住多圈精度。ByteDance Seed 与华中科技大学等提出的 Mixture-of-Loops Transformer（MoLT，arXiv 2611.34923）则把跨圈连接从整条残差流改成以 KV 为记忆的 MoLA，并用 U 形编解码在 400B token 预训练上相对 OLMo3 取得约 1.7× 的验证 CE token 效率。Floodgates（EPFL 等，arXiv 2611.33896）则进一步表明浅圈不只预测当前词，还能对后续多个 mask token 做并行草稿，再以深圈做无损验证，在多种循环模型上最高约 7.5× 加速。上海 AI Lab 等提出的 TALA（Token-Anchored Latent Attention，arXiv 2611.39694）则针对 KV 随循环深度线性膨胀：从每个 token 的初始表示导出跨层、跨圈共享的基潜变量，再配上紧凑的阶段潜变量，等 token 预训练下 KV 缓存约压缩 12×，训练 FLOPs 约减 28.4%。Recurloop Transformer（中关村学院等，arXiv 2612.03907，2026-12）则把纵向深度循环与横向跨词状态传递叠在同一共享骨干上，并用非对称双流避免 token 身份与携带历史互相干扰。',
     whyItMatters:
-      '把「加深」从堆参数改成可调的测试时算力轴；与 MoE 的专家扩容互补。ARLoop 的残差复用、Dory 的弹性深度与 last-loop KV 缓存，加上 Late Entry 用深层上下文缓存替代被跳过的前几圈，共同把循环 LLM 推到可训、可服务的 2026 主线。Inkling 2 Mini 给出可本地部署的开源循环 MoE 检查点；GLM-5.4 把「先训标准基座再改造成 Loop」推到 750B 旗舰；LoopRes 则让开源基座的循环微调真正拉开与普通 SFT 的差距。Loop-Behind 则表明，多圈服务不必把剩余循环留在当前 token 的关键路径上。MoLT 则表明，循环层之间该传递的也许不是整条残差流，而是可选择复用的 KV 记忆。Floodgates 则把浅圈做成多词元并行草稿，让循环模型的自投机解码不再只是「少圈写一个、多圈验一个」。TALA 则表明，循环模型要可服务，还需要把可复用的词元表示从逐圈 KV 里抽出来共享。',
+      '把「加深」从堆参数改成可调的测试时算力轴；与 MoE 的专家扩容互补。ARLoop 的残差复用、Dory 的弹性深度与 last-loop KV 缓存，加上 Late Entry 用深层上下文缓存替代被跳过的前几圈，共同把循环 LLM 推到可训、可服务的 2026 主线。Inkling 2 Mini 给出可本地部署的开源循环 MoE 检查点；GLM-5.4 把「先训标准基座再改造成 Loop」推到 750B 旗舰；LoopRes 则让开源基座的循环微调真正拉开与普通 SFT 的差距。Loop-Behind 则表明，多圈服务不必把剩余循环留在当前 token 的关键路径上。MoLT 则表明，循环层之间该传递的也许不是整条残差流，而是可选择复用的 KV 记忆。Floodgates 则把浅圈做成多词元并行草稿，让循环模型的自投机解码不再只是「少圈写一个、多圈验一个」。TALA 则表明，循环模型要可服务，还需要把可复用的词元表示从逐圈 KV 里抽出来共享。Recurloop 则把「同一 token 想得更深」与「把想清楚的状态传给下一个词」叠到同一组共享权重上。',
     yearHint: '2025–2026',
   },
 
@@ -359,6 +359,28 @@ export const terms: Term[] = [
       'MSA2（MiniMax Sparse Attention 2，MiniMax，2026-12，随 M4 发布）：面向超长上下文与有限 HBM 的稀疏注意力，被用在 MiniMax M4 全部 68 个注意力层。它把 KV 共享的 Multi-Query Attention、细粒度块稀疏注意力、压缩多头索引与两层前瞻索引预测组合在一起，使每 token 的 KV 缓存需求相对前代降低约 4×，prefilling 与 decoding 吞吐分别提升约 4.48× 与 8×。M4 本身是原生多模态 MoE（总参约 2.74T、每 token 激活约 66B、上下文 100 万 token）。',
     whyItMatters:
       '在国产芯片 HBM 更紧的约束下，把稀疏检索写成旗舰模型的默认注意力，是 2026 用架构换显存、让超长上下文强化学习跑得起的一条高信号路线。与潜在稀疏注意力走不同的分块/索引路径，并与 MFlashKV 的 SSD 卸载互补。',
+    yearHint: '2026',
+  },
+  {
+    id: 'recurloop',
+    en: 'Recurloop Transformer',
+    zh: '递归循环 Transformer（Recurloop）',
+    category: '模型架构',
+    explanation:
+      'Recurloop Transformer（中关村学院 / 中关村国际 / 中国科学技术大学 / 北京大学等，arXiv 2612.03907，2026-12）：在同一组共享权重上同时做两轴叠加——纵向在每个 token 内循环加深（Looped Transformer），横向再把该位置最终状态传给下一个 token。朴素单流把当前 token 身份与跨词历史写在一起，会在匹配算力下落后于纯循环基线；Recurloop 用非对称双流：一条不受扰动的 token 通路，加上门控、RMS 重标定的反馈流携带历史，并配周期多轮日程。在 113M–1.3B、匹配 token 与 FLOPs 时全面超过标准与循环基线，最高约 2.39× FLOP 效率（无数据重复时约 2.0×），H100 上训练到同等损失约快 1.64×–1.85×。1.3B、130B token 的十项任务均值 55.65%，超过 Qwen3.5-2B-Base（53.60%）；实体追踪（Boxes）24.1% 对标准/循环基线的 4.9%。全前缀并行 KV 解码与训练对齐，1.3B 上再加 7.6 分，并保留单次缓存解码速度的约 87%–93%。模型、数据与代码已开源。',
+    whyItMatters:
+      '循环深度解决的是「同一 token 想得更深」，跨词递归解决的是「把想清楚的状态交给下一个词」。把两轴叠在共享权重上，并用双流避免身份与历史互相污染，是 2026 在固定参数预算下继续换算力的一条高信号路径。',
+    yearHint: '2026',
+  },
+  {
+    id: 'ark',
+    en: 'Ark / Attention Routing Kernels',
+    zh: '注意力路由核（Ark）',
+    category: '模型架构',
+    explanation:
+      'Ark（Attention Routing Kernels，卡内基梅隆大学 / NVIDIA 等，arXiv 2612.06276，2026-12）：在每一层、每一组 KV 上为每个 token 单独选择相似度核。学习到的路由器把 token 恰好送进两种记忆之一：需要指数核精确召回的留在 KV 缓存，其余折进固定尺寸的线性循环状态；每个查询同时读取两种记忆。训练因此是线性时间的循环扫描，再加上对保留键的成对注意力；推理只携带循环状态与被保留的 KV。在 400M–2B 上与 Transformer 以及按层交错 softmax / 线性注意力的混合体竞争力相当，显存分别约少 90% 与 25%–53%。更小的记忆也加快长上下文解码：64K 时，2B 模型相对 GLA 混合体约快 1.8×，相对 FlashAttention-4 约快 3.8×。代码已开源。',
+    whyItMatters:
+      '混合架构通常按层预先规定「这一层是 softmax 还是线性」；真正需要精确召回的往往只是少数 token。把核选择下沉到 token 级，让大多数历史走进固定状态、少数关键项留在 KV，是 2026 在不放弃检索能力的前提下压缩长上下文记忆的一条新路径。',
     yearHint: '2026',
   },
 
@@ -723,9 +745,9 @@ export const terms: Term[] = [
     zh: '推测解码',
     category: '推理与效率',
     explanation:
-      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。DMTP 则让原生 MTP 先给出更稳的块首 token，再由 DFlash 类草稿器并行补齐后续，降低「首词被拒则整块作废」的浪费。',
+      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。DMTP 则让原生 MTP 先给出更稳的块首 token，再由 DFlash 类草稿器并行补齐后续，降低「首词被拒则整块作废」的浪费。DStreamer 进一步用读目标 KV 的单次扩散适配器做草稿，省去独立草稿缓存，并以接受对齐训练同时服务高并发与在线 RLVR。',
     whyItMatters:
-      '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等），并开始共享稀疏目标已经付过的选择成本。',
+      '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等），并开始共享稀疏目标已经付过的选择成本；DStreamer 则把草稿写成读目标 KV 的单次扩散适配器，还覆盖策略持续更新的在线 RLVR。',
   },
 
   {
@@ -829,9 +851,9 @@ export const terms: Term[] = [
     zh: '键值缓存',
     category: '推理与效率',
     explanation:
-      '缓存已生成 token 的注意力键与值，避免逐步解码时重复计算。是自回归推理的内存与带宽瓶颈所在。MFlashKV 进一步把冷 KV 卸载到 SSD，只把热块与索引留在 HBM。',
+      '缓存已生成 token 的注意力键与值，避免逐步解码时重复计算。是自回归推理的内存与带宽瓶颈所在。MFlashKV 进一步把冷 KV 卸载到 SSD，只把热块与索引留在 HBM。Ark 则在架构层按 token 决定哪些历史必须留在 KV、哪些可以折进固定尺寸的循环状态。',
     whyItMatters:
-      '几乎所有推理优化（量化、分页、MLA、前缀缓存，以及 MFlashKV 这类 SSD 卸载）都围绕如何缩小或复用 KV Cache。',
+      '几乎所有推理优化（量化、分页、MLA、前缀缓存、MFlashKV 这类 SSD 卸载，以及 Ark 这类按 token 路由核）都围绕如何缩小或复用 KV Cache。',
   },
   {
     id: 'gptq-awq',
@@ -1045,6 +1067,17 @@ export const terms: Term[] = [
       'MFlashKV（MiniMax，2026-12，与 MSA2 一同随 M4 发布）：解码期把绝大部分 KV 缓存卸载到 SSD，HBM 只保留热块与索引。对必须实时从 SSD 读回的 KV 块，用前瞻机制把索引计算与加载完全隐藏在上一层计算之后，从而在不明显增加延迟的前提下大幅降低解码期 HBM 占用。配合 MSA2，M4 可在华为 950DT、平头哥镇武 M890 SuperNode 等国产芯片上充分利用算力；在 100 TPS 输出下，950DT 上的 M4 吞吐可达到 SemiAnalysis 所引 Kimi K3.1 在 GB300 上的约 3×，尽管 950DT 的 HBM 容量与算力分别只有 GB300 的约 50% 与 13%。',
     whyItMatters:
       '长上下文的瓶颈越来越不是算力，而是 HBM 装不下 KV。把热块留在显存、冷块放到闪存，并用层间前瞻遮住加载延迟，是 2026 把 KV 管理从「分页/压缩/淘汰」再推进到存储层次的一条系统路线，也让有限 HBM 的国产集群能撑起百万级上下文的强化学习。',
+    yearHint: '2026',
+  },
+  {
+    id: 'dstreamer',
+    en: 'DStreamer',
+    zh: '接受对齐的扩散流式草稿（DStreamer）',
+    category: '推理与效率',
+    explanation:
+      'DStreamer（Apple，arXiv 2612.04814，2026-12）：面向高吞吐服务与在线 RLVR 的无损推测解码框架。它在目标模型上加一个单次前向的扩散式适配器，直接复用目标已有的 KV 缓存，不再另建草稿 KV。先用一致性蒸馏热启动，再用接受对齐的强化学习目标，在自回归验证下优化「能被前缀接受」的提案路径。DStreamer++ 把同一目标接到策略持续更新的在线 RLVR，同时保持精确的同策略 rollout。在 Qwen 与 GPT-OSS 上，并发 64–1024 的连续批处理中全面超过 DFlash 与 EAGLE-3，匹配单请求速率时聚合吞吐最高约达自回归解码的 3.8×；在 Qwen3-4B / 8B / 14B、同步 8×H100 的 RLVR 上端到端加速约 1.93×–2.15×，且不牺牲最终策略质量。代码、vLLM 集成与模型已开源。',
+    whyItMatters:
+      '高并发时，独立草稿模型的算力与 KV 会与目标模型抢同一块 GPU；在线 RLVR 里策略每一步都在变，一次校准的草稿还会过时。把草稿写成读目标 KV 的单次扩散适配器，并按「验证能否接受」来训练，是 2026 把无损推测解码同时接到生产服务与同策略强化学习上的一条高信号路径。',
     yearHint: '2026',
   },
 
@@ -2546,6 +2579,27 @@ export const edges: Edge[] = [
   { source: 'memrsi', target: 'basersi', type: 'stacks-with' },
   { source: 'memrsi', target: 'envopt', type: 'stacks-with' },
   { source: 'memrsi', target: 'grpo', type: 'stacks-with' },
+
+  { source: 'recurloop', target: 'looped-transformer', type: 'evolved-from' },
+  { source: 'recurloop', target: 'molt', type: 'stacks-with' },
+  { source: 'recurloop', target: 'loom-attention', type: 'stacks-with' },
+  { source: 'recurloop', target: 'transformer', type: 'stacks-with' },
+  { source: 'recurloop', target: 'kv-cache', type: 'stacks-with' },
+
+  { source: 'ark', target: 'transformer', type: 'evolved-from' },
+  { source: 'ark', target: 'mamba', type: 'stacks-with' },
+  { source: 'ark', target: 'kv-cache', type: 'enables' },
+  { source: 'ark', target: 'flash-attention', type: 'alternative-to' },
+  { source: 'ark', target: 'long-context', type: 'enables' },
+  { source: 'ark', target: 'gqa-mqa', type: 'stacks-with' },
+
+  { source: 'dstreamer', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'dstreamer', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'dstreamer', target: 'continuous-batching', type: 'stacks-with' },
+  { source: 'dstreamer', target: 'diffusion-lm', type: 'stacks-with' },
+  { source: 'dstreamer', target: 'dmtp', type: 'alternative-to' },
+  { source: 'dstreamer', target: 'grpo', type: 'stacks-with' },
+  { source: 'dstreamer', target: 'vllm', type: 'stacks-with' },
 
 ]
 
