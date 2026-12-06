@@ -195,9 +195,9 @@ export const terms: Term[] = [
     zh: '共享 n-gram 层适应嵌入',
     category: '模型架构',
     explanation:
-      'Chorus（DualverseAI，2026-11）：用 n-gram 嵌入表给语言模型低成本扩容，但不再为每一层各备一张表。全网共享一套 n-gram 表，每层先按当前隐状态对分量重新缩放，再经本层独立投影读取。这样既避免「一张共享表让每层拿到同一向量」的表达不足，也去掉按层复制表的内存开销。在 20M 到 9.6B 表参数的对照中均优于 Engram、TN-gram 与 FactorEngram；1.2B 表参数时的文本预测好于 9.6B 的 FactorEngram 与 DeepSeek Engram，表体积约降 87%。配合 Ember 优化器，表优化器显存相对 AdamW 约降 99.2%（arXiv 2611.23386）。',
+      'Chorus（DualverseAI，2026-11）：用 n-gram 嵌入表给语言模型低成本扩容，但不再为每一层各备一张表。全网共享一套 n-gram 表，每层先按当前隐状态对分量重新缩放，再经本层独立投影读取。这样既避免「一张共享表让每层拿到同一向量」的表达不足，也去掉按层复制表的内存开销。在 20M 到 9.6B 表参数的对照中均优于 Engram、TN-gram 与 FactorEngram；1.2B 表参数时的文本预测好于 9.6B 的 FactorEngram 与 DeepSeek Engram，表体积约降 87%。配合 Ember 优化器，表优化器显存相对 AdamW 约降 99.2%（arXiv 2611.23386）。与之对照，Qwen4-35B-A3B（2026-12）把约 20.5B 参数的按层 n-gram 嵌入（PLE）放进指定解码层，是同一设计轴上「少数层各备一张大表」的量产路线。',
     whyItMatters:
-      '查找表正在成为与 MoE 并列的「廉价容量」设计轴。把跨层共享和层内适应写在一起，是 2026 把 n-gram 表做到可大规模采用的一条关键减内存路径。',
+      '查找表正在成为与 MoE 并列的「廉价容量」设计轴。把跨层共享和层内适应写在一起，是 2026 把 n-gram 表做到可大规模采用的一条关键减内存路径；与 PLE 的按层大表形成对照。',
     yearHint: '2026',
   },
 
@@ -381,6 +381,18 @@ export const terms: Term[] = [
       'Ark（Attention Routing Kernels，卡内基梅隆大学 / NVIDIA 等，arXiv 2612.06276，2026-12）：在每一层、每一组 KV 上为每个 token 单独选择相似度核。学习到的路由器把 token 恰好送进两种记忆之一：需要指数核精确召回的留在 KV 缓存，其余折进固定尺寸的线性循环状态；每个查询同时读取两种记忆。训练因此是线性时间的循环扫描，再加上对保留键的成对注意力；推理只携带循环状态与被保留的 KV。在 400M–2B 上与 Transformer 以及按层交错 softmax / 线性注意力的混合体竞争力相当，显存分别约少 90% 与 25%–53%。更小的记忆也加快长上下文解码：64K 时，2B 模型相对 GLA 混合体约快 1.8×，相对 FlashAttention-4 约快 3.8×。代码已开源。',
     whyItMatters:
       '混合架构通常按层预先规定「这一层是 softmax 还是线性」；真正需要精确召回的往往只是少数 token。把核选择下沉到 token 级，让大多数历史走进固定状态、少数关键项留在 KV，是 2026 在不放弃检索能力的前提下压缩长上下文记忆的一条新路径。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'ple',
+    en: 'PLE / Per-Layer N-gram Embedding',
+    zh: '按层 n-gram 嵌入（PLE）',
+    category: '模型架构',
+    explanation:
+      'PLE（Per-Layer N-gram Embedding）是用哈希 n-gram 查找表为选定解码层注入词汇特征的扩容方法。Qwen4-35B-A3B（阿里巴巴 Qwen 团队，2026-12-04，Apache 2.0）将其写入量产开源权重：主体约 35B 参数、每 token 约 3.8B 激活，另加约 20.5B 的 PLE 参数（合计约 56B）。该检查点把 PLE 放在第 2 个解码层：每个 token 只读取 16 行表项（8 行编码最近二元、8 行编码最近三元），拼合后按残差流门控注入，再用短卷积混入邻近模式。表查找可与计算重叠，不显著增加加速器显存。同一解码器以「三层 Gated DeltaNet + 一层 Qwen Sparse Attention」为周期重复十次，原生 1M 上下文。',
+    whyItMatters:
+      'n-gram 查找表把「容量」从必须驻留在加速器上的矩阵乘法里拆出来，是与 MoE 并列的廉价扩容轴。Qwen4 把它做成可本机部署的开源旗舰组件；与 Chorus 的「全网共享一张表、按层适应」相对，PLE 选择在少数层放置超大按层表，是 2026 这条设计轴上的量产对照。',
     yearHint: '2026',
   },
 
@@ -735,6 +747,18 @@ export const terms: Term[] = [
       'MemRSI（Recursive Policy–Harness Evolution，arXiv 2611.36706，2026-11）：训练可自我改进的记忆管理智能体。管理器把会话写入带来源链接的持久记忆库，固定读出器据此答题，答题质量作为反馈；先用 SFT 建立合法事务结构，再用 SC-GRPO 在初始壳层 H0 下训练至验证性能饱和。此后进入递归策略–壳层演化：管理器根据失败轨迹诊断报告，提出对壳层三部件之一的修订——H mem（记忆如何构建与检索）、H sig（测什么、如何变成奖励）、H opt（奖励如何进入策略更新）——按固定预算再训，仅当验证分数上升才保留该对 (θ, H)。保留下来的修订几乎都落在 H sig 或 H opt（按操作细化信用分配），只改 H mem 反而降分。在三项多模态长期对话记忆基准上，相对最强受控基线平均评委分提高 8.6 分；在 Mem-Gallery 上，9B 管理器经该环从 85.6 提到 88.0。',
     whyItMatters:
       '记忆智能体的 RSI 往往卡在「策略已经饱和，但反馈规则还是训练前写死的那一套」。让当前策略诊断自己的失败并改写训练壳层，是 2026 把递归自改进从改环境、改任务池，推进到改信用分配的一条高信号路线；与 EnvOpt（演化训练环境）和 BaseRSI（把壳层增益写回权重）互补。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'gpl',
+    en: 'GPL / Grounded Policy Learning',
+    zh: '接地策略学习（GPL）',
+    category: '训练与对齐',
+    explanation:
+      'Grounded Policy Learning（GPL，arXiv 2612.04357，2026-12）：面向计算机操作 Agent 的强化学习框架，奖励与当前屏幕一致的动作，而不是仅对任务看起来合理的动作。作者指出，在几乎每一步都会产生预期效果的人类演示上做模仿学习后，策略往往能只凭指令与历史动作预测下一步，而不阅读当前截图。GPL 为此构造反事实状态对：保持指令与先前动作不变，把截图或智能体写下的屏幕描述替换成真实变体（描述中一句改成上一屏/下一屏的句子，或截图中一个界面元素换成另一张截图里的相似元素），再据此训练。同时发布 CUASense 基准，用屏幕敏感度指标（SSI）衡量「只改当前截图时动作会不会变」。仅用 1K 条 AgentNet 演示，就把 Qwen3.5-9B 在 OSWorld-Verified 上的成功率从 37.6% 提到 48.0%，UI-Venus-2-9B 从 63.6% 提到 68.3%；Qwen3.5-9B 的 SSI 从 54.7 升至 63.0。',
+    whyItMatters:
+      'GUI Agent 有一种安静的失败模式：动作在任务层面「说得通」，却没有接地到眼前的屏幕。用反事实屏幕对把「看没看屏幕」写成可训练的奖励，是 2026 用很小演示预算补上模仿学习盲区的一条便宜路径，与 NightWatch 所针对的感知延迟问题互补。',
     yearHint: '2026',
   },
 
@@ -1266,9 +1290,9 @@ export const terms: Term[] = [
     zh: '计算机操作 Agent',
     category: 'Agent与工具',
     explanation:
-      '能看屏幕、控制鼠标键盘或 DOM，在真实桌面/浏览器中完成多步任务的 Agent。把 GUI 本身当作「通用工具接口」。现有实现多以离散截图感知；NightWatch 等持续感知框架指出，VLM 推理延迟会使屏幕状态在动作落地前过期，需要独立的轻量监视器来同步动态界面。OS-Omni（arXiv 2611.34232，2026-11）提供跨 Windows / Ubuntu / macOS / iOS / Android / Web 的长程工作流在线基准（v1 共 300 题：每平台 48 题，另加 12 道桌面–Android 跨端工作流）；当时最强评测 Agent（Claude Opus 5.5）平均成功率 68.5%，仍低于人类的 77.3%，差距在 iOS 与 macOS 上超过 25 分。',
+      '能看屏幕、控制鼠标键盘或 DOM，在真实桌面/浏览器中完成多步任务的 Agent。把 GUI 本身当作「通用工具接口」。现有实现多以离散截图感知；NightWatch 等持续感知框架指出，VLM 推理延迟会使屏幕状态在动作落地前过期，需要独立的轻量监视器来同步动态界面。另一类失败是：在几乎每步都会生效的人类演示上做模仿学习后，策略常按任务先验给出「看起来合理」的动作，却未真正阅读当前屏幕；Grounded Policy Learning（GPL，arXiv 2612.04357）用反事实截图/描述对奖励屏幕一致的动作，并引入 CUASense 的屏幕敏感度指标来度量这一点。OS-Omni（arXiv 2611.34232，2026-11）提供跨 Windows / Ubuntu / macOS / iOS / Android / Web 的长程工作流在线基准（v1 共 300 题：每平台 48 题，另加 12 道桌面–Android 跨端工作流）；当时最强评测 Agent（Claude Opus 5.5）平均成功率 68.5%，仍低于人类的 77.3%，差距在 iOS 与 macOS 上超过 25 分。',
     whyItMatters:
-      '绕过「没有 API 就无法自动化」的限制，代表 Agent 能力边界的一次显著外扩。感知是否及时，已与「看懂屏幕」同样成为落地瓶颈。',
+      '绕过「没有 API 就无法自动化」的限制，代表 Agent 能力边界的一次显著外扩。感知是否及时、动作是否真正接地到当前屏幕，已与「看懂界面」同样成为落地瓶颈。',
     yearHint: '2024–2026',
   },
   {
@@ -1739,7 +1763,7 @@ export const terms: Term[] = [
     zh: '护栏与安全层',
     category: '评测与安全',
     explanation:
-      '在模型前后增加分类器、规则引擎与策略层，做输入过滤、输出审核与工具权限控制，形成纵深防御。',
+      '在模型前后增加分类器、规则引擎与策略层，做输入过滤、输出审核与工具权限控制，形成纵深防御。面向工具 Agent 的运行时护栏，2026 年进一步从「生成式一次性裁决」转向结构化风险信号加确定性规则（如 PrismGuard）：状态追踪、信号计分与放行策略解耦，便于按风险偏好调节而不必重训。',
     whyItMatters:
       '把对齐从「只靠模型内化」扩展为可运维的系统工程。',
   },
@@ -1813,6 +1837,18 @@ export const terms: Term[] = [
       'EvalOpt（微软等，AgentOpt 系列，arXiv 2612.02431，2026-12）：在不更新基座模型权重的前提下，用人类反馈演化开放任务的智能体评委。评委的可编辑配置包括提示、工具使用、组件连接与计分规则；对每个输出独立打分，不偷看对照输出或人类偏好。它用基于分歧的偏好挖掘，按同一质量维度上不同信号源的冲突排序该询问哪些对比，并保留随机锚点以发现信号共享的错误；再用深度优先的评委演化，把「目标失败 + 拟定修正」作为改进方向跨多次修订保持下去——一次不成功的修订不必结束该方向，执行诊断可指导继续修、暂存或回滚。在 19 个领域的留出决定性对比上达到 69.6% 准确率，比初始 Seed 高 8.0 个百分点，比最强基线 GEPA 高 5.5 个百分点（匹配反馈与搜索预算）。',
     whyItMatters:
       '开放任务很难把人类判断写成固定可执行程序，只训练或只改提示也常常对不齐。把评委本身做成可诊断、可演化的壳层，是 2026 让 LLM-as-Judge 从一次性提示走向可持续校准的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'prismguard',
+    en: 'PrismGuard',
+    zh: '信号式运行时护栏（PrismGuard）',
+    category: '评测与安全',
+    explanation:
+      'PrismGuard（arXiv 2612.06137，2026-12）：面向工具调用 Agent 的运行时防护框架，核心主张是输出结构化风险信号，而不是一次生成「放行/拦截」裁决。状态追踪器把已确认历史增量压缩成两个与裁决隔离的字段：任务意图（用户目标与限制）与执行环境（动作进度、带来源标记的外部观察），待执行的工具参数保持字面量、不写入摘要。问题条件的信号护栏在单次前向中同时读取该状态、待调用与类型化安全问题，并行给所有合法选项打分、不解码任何 token；再由确定性、可调规则把信号组合成放行或拦截，运营者可改严格度或追加问题而不必重训。四个动作安全基准上 F1 最高约 91.02%；在闭环部署中，同一冻结护栏把 Qwen3.6 在 AgentDojo 上的攻击成功率从 36.58% 降到 8.26%，在 AgentDyn 上从 36.36% 降到 15.19%，并保留 89.41% 的 AgentDojo 良性效用，平均等待约 138.7 ms，较基线快 5.2×–115×。',
+    whyItMatters:
+      '生成式安全裁判又慢又难调，摘要一截还容易丢掉早期约束。把「记状态」「打信号」「做裁决」拆开，是 2026 让工具 Agent 的运行时防护既跟得上多步工作流、又可按风险偏好调节的一条可落地路线，与 Guardrails、SPILLWAY 互补。',
     yearHint: '2026',
   },
 
@@ -2600,6 +2636,27 @@ export const edges: Edge[] = [
   { source: 'dstreamer', target: 'dmtp', type: 'alternative-to' },
   { source: 'dstreamer', target: 'grpo', type: 'stacks-with' },
   { source: 'dstreamer', target: 'vllm', type: 'stacks-with' },
+
+  { source: 'ple', target: 'chorus', type: 'alternative-to' },
+  { source: 'ple', target: 'moe', type: 'stacks-with' },
+  { source: 'ple', target: 'transformer', type: 'stacks-with' },
+  { source: 'ple', target: 'stable-gdn-2', type: 'stacks-with' },
+  { source: 'ple', target: 'embedding', type: 'stacks-with' },
+  { source: 'ple', target: 'msa2', type: 'stacks-with' },
+  { source: 'ple', target: 'mhc', type: 'stacks-with' },
+
+  { source: 'gpl', target: 'computer-use', type: 'enables' },
+  { source: 'gpl', target: 'grpo', type: 'stacks-with' },
+  { source: 'gpl', target: 'nightwatch', type: 'stacks-with' },
+  { source: 'gpl', target: 'vlm', type: 'stacks-with' },
+  { source: 'gpl', target: 'agent-harness', type: 'stacks-with' },
+
+  { source: 'prismguard', target: 'guardrails', type: 'evolved-from' },
+  { source: 'prismguard', target: 'llm-judge', type: 'alternative-to' },
+  { source: 'prismguard', target: 'tool-calling', type: 'stacks-with' },
+  { source: 'prismguard', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'prismguard', target: 'prompt-injection', type: 'enables' },
+  { source: 'prismguard', target: 'spillway', type: 'stacks-with' },
 
 ]
 
