@@ -219,7 +219,7 @@ export const terms: Term[] = [
     zh: '扩散语言模型',
     category: '模型架构',
     explanation:
-      '用迭代去噪/解掩码并行生成多 token 的语言模型范式，与从左到右自回归解码相对。近年在吞吐与可控生成上受关注，但仍需缩小与同规模自回归模型的质量差距并补齐推理栈。',
+      '用迭代去噪/解掩码并行生成多 token 的语言模型范式，与从左到右自回归解码相对。近年在吞吐与可控生成上受关注，但仍需缩小与同规模自回归模型的质量差距并补齐推理栈。另一条并行路线是语言流模型：FLUNG（Black Forest Labs，2026-12）用变分流匹配从头训到 8B，在受控对照中比离散扩散更能在并行解码下保住质量。',
     whyItMatters:
       '挑战「语言必须自回归」的默认假设；与图像扩散同源思想，是并行生成与统一多模态生成的重要交叉点。既有 AR→扩散改造多针对全注意力模型；DiCALM（2026-11）给出把 LFM2 类卷积–注意力混合骨干转为掩码扩散生成的配方。',
     yearHint: '2024–2026',
@@ -393,6 +393,19 @@ export const terms: Term[] = [
       'PLE（Per-Layer N-gram Embedding）是用哈希 n-gram 查找表为选定解码层注入词汇特征的扩容方法。Qwen4-35B-A3B（阿里巴巴 Qwen 团队，2026-12-04，Apache 2.0）将其写入量产开源权重：主体约 35B 参数、每 token 约 3.8B 激活，另加约 20.5B 的 PLE 参数（合计约 56B）。该检查点把 PLE 放在第 2 个解码层：每个 token 只读取 16 行表项（8 行编码最近二元、8 行编码最近三元），拼合后按残差流门控注入，再用短卷积混入邻近模式。表查找可与计算重叠，不显著增加加速器显存。同一解码器以「三层 Gated DeltaNet + 一层 Qwen Sparse Attention」为周期重复十次，原生 1M 上下文。',
     whyItMatters:
       'n-gram 查找表把「容量」从必须驻留在加速器上的矩阵乘法里拆出来，是与 MoE 并列的廉价扩容轴。Qwen4 把它做成可本机部署的开源旗舰组件；与 Chorus 的「全网共享一张表、按层适应」相对，PLE 选择在少数层放置超大按层表，是 2026 这条设计轴上的量产对照。',
+    yearHint: '2026',
+  },
+
+
+  {
+    id: 'language-flow',
+    en: 'Language Flow / FLUNG',
+    zh: '语言流模型（FLUNG）',
+    category: '模型架构',
+    explanation:
+      'Language Flow：用流匹配在连续嵌入空间里为离散文本建模、再并行解码的语言模型范式，有别于自回归与离散/掩码扩散。Black Forest Labs（arXiv 2612.06003，2026-12）给出可扩展的从头训练配方：先分析「加噪到何种程度仍能从噪声嵌入中解码出原 token」，再用变分流匹配在约 1T 开源文本 token 上训练 FLUNG 8B。受控的 1B 对照中，同样数据、分词器与训练预算下，流模型在并行解码时比离散扩散更能保住质量；8B 在数学、代码与指令跟随上与开源离散扩散基线相当，并在激进并行解码下保持质量，还可蒸馏至最高约 13× 加速。多数基准仍落后于同量级强自回归模型（如 OLMo 3 7B）。权重已开源。',
+    whyItMatters:
+      '语言侧的流匹配此前多停留在概念验证。把它做到 8B / 1T token 并从开源数据训起，说明「非自回归语言生成」不必只走离散扩散；与 Diffusion LM 构成 2026 并行语言建模的两条可对照路线。',
     yearHint: '2026',
   },
 
@@ -1105,6 +1118,30 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'liteca',
+    en: 'LiteCa',
+    zh: '低秩特征缓存（LiteCa）',
+    category: '推理与效率',
+    explanation:
+      'LiteCa（arXiv 2612.06318，2026-12）：面向 Diffusion Transformer 的免训练、即插即用特征缓存压缩。预测式缓存会跨时间步复用并外推模块特征，但存储各模块特征及其历史会带来很高的缓存显存。作者观察到 AdaLN 调制参数呈低秩结构，于是用可调秩的紧凑表示替换模块级缓存，并引入测试时校正（Test-Time Correction），在不改原预测方法的前提下提升质量。在 TaylorSeer、HiCache 与 MiniMax-H3、HunyuanVideo 等组合上，相对模块级缓存可把特征缓存显存降低约 90%–99%（常见设置约 96%–99%），同时提高推理速度与生成质量。',
+    whyItMatters:
+      '视频 DiT 的加速越来越依赖跨步特征复用，但缓存本身会先撑爆显存。把缓存建在低秩 AdaLN 调制上，是 2026 把「预测式特征缓存」从算力优化推进到显存可落地的一条高信号路径，与 LLM 侧的 KV 压缩/卸载是同一类瓶颈、不同的对象。',
+    yearHint: '2026',
+  },
+  {
+    id: 'specwam',
+    en: 'SpecWAM',
+    zh: '草稿-校正世界动作解码（SpecWAM）',
+    category: '推理与效率',
+    explanation:
+      'SpecWAM（浙江大学等，arXiv 2612.05210，2026-12）：面向缓存视频特征的世界-动作模型（WAM）的草稿-校正解码。此类 WAM 的动作专家仍常用约 10 步顺序去噪，可占推理时延约四分之三。常规推测解码把草稿与教师当成二选一：接受则原样执行，拒绝则从噪声重抽。SpecWAM 让缓存感知的草稿学生一次写出整块动作，再在同一次批处理教师调用里对草稿做低噪声校正与高噪声重绘：接受的草稿被进一步校正，拒绝的草稿从其加噪副本重采样。只需训练约 3.3M LoRA、不到 1 个 GPU 小时（据称比一步学生低约 180×）。同一草稿下，在 RoboTwin 2.0 上相对推测解码提升约 18.84%，教师调用从约 2.70 次降为 1 次；与十步教师在 RoboTwin 2.0、LIBERO 上相当，并可零样本到 LIBERO-Plus。配合比特不变执行引擎，相对官方教师最高约 23.7× 加速。主要适用于视频特征可缓存、动作逐步去噪的 WAM，而非每步都重跑视频骨干的联合去噪模型。',
+    whyItMatters:
+      'WAM 要把世界预测变成实时控制，最大阻力往往是动作块的多步去噪，而不是再训一个一步学生。让教师在一次调用里既校正「对的草稿」、又从「错的草稿」重绘，是 2026 把推测解码从语言生成迁到具身动作、并保住多步教师质量的一条高信号路径。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1512,9 +1549,9 @@ export const terms: Term[] = [
     zh: '流匹配',
     category: '多模态',
     explanation:
-      '学习从噪声分布到数据分布的连续流（常比经典扩散采样步数更少），成为新一代图像/视频生成模型的训练范式之一。',
+      '学习从噪声分布到数据分布的连续流（常比经典扩散采样步数更少），成为新一代图像/视频生成模型的训练范式之一。Black Forest Labs 的 FLUNG 8B（2026-12）把变分流匹配做到约 1T token 的语言模型预训练，使该范式不再只属于视觉生成。',
     whyItMatters:
-      '在质量与采样效率之间提供了新的帕累托前沿，影响 2025+ 生成模型设计。',
+      '在质量与采样效率之间提供了新的帕累托前沿，影响 2025+ 生成模型设计；2026 年起也成为非自回归语言建模的一条可扩展选项。',
     yearHint: '2024–2026',
   },
   {
@@ -1595,7 +1632,7 @@ export const terms: Term[] = [
     zh: '世界-动作模型',
     category: '多模态',
     explanation:
-      'World Action Model（WAM，世界-动作模型）：在同一模型里联合预测未来世界（常为视频/观测）与可执行动作，把世界模型的前瞻和 VLA 的控制接口合在一起。相对「只预测世界」或「观测+语言直接出动作」的反应式 VLA，WAM 先（或同时）想象动作会把场景变成什么样，再给出动作块。2026 年 11 月 Runway 开源 Praxis-1（27B MoE 扩散 Transformer，Apache 2.0）：一次调用预测未来视频块与约 1.6 秒动作（15 Hz、24 步），在 NVIDIA RoboLab-120 的 1,200 回合上成功率约 46.2%，高于 FLUX 3 Action（约 42.9%）、Cosmos3 Nano（约 36.8%）与 π0.5（约 28.0%）。',
+      'World Action Model（WAM，世界-动作模型）：在同一模型里联合预测未来世界（常为视频/观测）与可执行动作，把世界模型的前瞻和 VLA 的控制接口合在一起。相对「只预测世界」或「观测+语言直接出动作」的反应式 VLA，WAM 先（或同时）想象动作会把场景变成什么样，再给出动作块。2026 年 11 月 Runway 开源 Praxis-1（27B MoE 扩散 Transformer，Apache 2.0）：一次调用预测未来视频块与约 1.6 秒动作（15 Hz、24 步），在 NVIDIA RoboLab-120 的 1,200 回合上成功率约 46.2%，高于 FLUX 3 Action（约 42.9%）、Cosmos3 Nano（约 36.8%）与 π0.5（约 28.0%）。在缓存视频特征的 WAM 上，动作专家的多步去噪仍常占大部分时延；SpecWAM（2026-12）用一次教师调用做草稿校正与重绘，使实时控制不必牺牲十步教师的质量。',
     whyItMatters:
       '具身模型若只会「看了就做」，很难在接触与时序上提前纠错；把世界预测和动作生成绑在同一前向里，是 2026 开源机器人基础模型相对纯 VLA 的一条清晰分流。',
     yearHint: '2026',
@@ -2657,6 +2694,21 @@ export const edges: Edge[] = [
   { source: 'prismguard', target: 'agent-harness', type: 'stacks-with' },
   { source: 'prismguard', target: 'prompt-injection', type: 'enables' },
   { source: 'prismguard', target: 'spillway', type: 'stacks-with' },
+
+  { source: 'language-flow', target: 'flow-matching', type: 'evolved-from' },
+  { source: 'language-flow', target: 'diffusion-lm', type: 'alternative-to' },
+  { source: 'language-flow', target: 'diffusion', type: 'stacks-with' },
+  { source: 'language-flow', target: 'transformer', type: 'stacks-with' },
+
+  { source: 'liteca', target: 'dit', type: 'stacks-with' },
+  { source: 'liteca', target: 'diffusion', type: 'stacks-with' },
+
+  { source: 'specwam', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'specwam', target: 'world-action-model', type: 'enables' },
+  { source: 'specwam', target: 'flow-matching', type: 'stacks-with' },
+  { source: 'specwam', target: 'vla', type: 'stacks-with' },
+  { source: 'specwam', target: 'lora', type: 'stacks-with' },
+  { source: 'specwam', target: 'dstreamer', type: 'stacks-with' },
 
 ]
 
