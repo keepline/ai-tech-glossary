@@ -256,9 +256,9 @@ export const terms: Term[] = [
     zh: '流形约束超连接（mHC / cmHC）',
     category: '模型架构',
     explanation:
-      'Hyper-Connections（HC，Zhu et al., 2025）把残差从单流扩成 n 条流，并用可学习矩阵做流间混合，但无约束混合会破坏恒等映射，在深层放大或衰减信号。DeepSeek 的 mHC（Manifold-Constrained Hyper-Connections，arXiv 2512.24880，2025-12）把混合矩阵投影到 Birkhoff 多面体（双随机矩阵，行与列和均为 1），常用 Sinkhorn-Knopp，以恢复有界的恒等映射性质；在 DeepSeek-V3 风格 MoE 的 3B/9B/27B 预训练中显示可扩展，n=4 时额外训练时间约 6.7%。cmHC（Contraction for mHC，中国电信星辰实验室等，arXiv 2611.27193，2026-11）指出双随机约束下的混合权衡：矩阵靠近多面体顶点时各流近乎独立（欠混合），靠近均匀重心时各流难以区分（过混合）。它用几何收缩把多面体向内部收缩、不增加参数，并只在浅层做较温和的收缩（如 λ=0.97、前 K=2 层），以抑制欠混合又避免浅层过混合；在稠密与 MoE 多尺度实验中优于 mHC / mHC-lite，昇腾 NPU 融合算子可将超连接时延最多降低约 44.8%。',
+      'Hyper-Connections（HC，Zhu et al., 2025）把残差从单流扩成 n 条流，并用可学习矩阵做流间混合，但无约束混合会破坏恒等映射，在深层放大或衰减信号。DeepSeek 的 mHC（Manifold-Constrained Hyper-Connections，arXiv 2512.24880，2025-12）把混合矩阵投影到 Birkhoff 多面体（双随机矩阵，行与列和均为 1），常用 Sinkhorn-Knopp，以恢复有界的恒等映射性质；在 DeepSeek-V3 风格 MoE 的 3B/9B/27B 预训练中显示可扩展，n=4 时额外训练时间约 6.7%。cmHC（Contraction for mHC，中国电信星辰实验室等，arXiv 2611.27193，2026-11）指出双随机约束下的混合权衡：矩阵靠近多面体顶点时各流近乎独立（欠混合），靠近均匀重心时各流难以区分（过混合）。它用几何收缩把多面体向内部收缩、不增加参数，并只在浅层做较温和的收缩（如 λ=0.97、前 K=2 层），以抑制欠混合又避免浅层过混合；在稠密与 MoE 多尺度实验中优于 mHC / mHC-lite，昇腾 NPU 融合算子可将超连接时延最多降低约 44.8%。Reflection 的 Beam 2（2026-12-08 发布预训练报告，839B 总参 / 39B 激活 MoE、30.7T token）则采用受 nGPT 启发的 mHC 的 L2 适配：每个 token 维护四条被钉在单位 L2 范数上的残差流，注意力与 MoE 层读取四条流的可学习组合，并以 FP32 旋转方式写回；其单流前代的残差 L2 范数随层数从约 2 涨到约 200，四条钉范数流在全部 60 层、整个训练中保持单位范数，缩放阶梯上带来约 20–25% 计算效率、额外参数不到 0.1%。',
     whyItMatters:
-      '残差怎么「加」正在重新成为架构主轴：先把多流混合约束回可训练的流形，再用几何收缩调节混合强度，是 2026 从 HC 走到可规模预训练的一条清晰演进。',
+      '残差怎么「加」正在重新成为架构主轴：先把多流混合约束回可训练的流形，再用几何收缩调节混合强度，是 2026 从 HC 走到可规模预训练的一条清晰演进；Beam 2 把多流残差与钉范数合在一起，说明这条路已用到近万亿参数级预训练。',
     yearHint: '2025–2026',
   },
 
@@ -536,7 +536,7 @@ export const terms: Term[] = [
     zh: '多词元预测',
     category: '训练与对齐',
     explanation:
-      'Multi-Token Prediction：预训练时并行预测多个未来 token（DeepSeek / Meta 等路线），提高样本效率，并天然支持自投机解码。Soft-MTP（2026）进一步从 MTP 交叉熵梯度中剥离噪声残差，仅保留指向 NTP 的 KL 自蒸馏——改动一行、无额外参数，使 MTP 更稳、更利于投机解码与零样本。DMTP（2026-11）则用原生 MTP 只起草块首 token，再把隐状态残差注入并行块草稿器，把预训练 MTP 接到 DFlash 一类服务侧草稿。',
+      'Multi-Token Prediction：预训练时并行预测多个未来 token（DeepSeek / Meta 等路线），提高样本效率，并天然支持自投机解码。Soft-MTP（2026）进一步从 MTP 交叉熵梯度中剥离噪声残差，仅保留指向 NTP 的 KL 自蒸馏——改动一行、无额外参数，使 MTP 更稳、更利于投机解码与零样本。DMTP（2026-11）则用原生 MTP 只起草块首 token，再把隐状态残差注入并行块草稿器，把预训练 MTP 接到 DFlash 一类服务侧草稿。GLAD-MTP（Reflection Beam 2，2026-12-08）则让 MTP 草稿头原生工作在四流残差上，靠接地重入、潜状态携带与锚定注意力，让共享草稿层在训练见过的深度之外仍保持草稿一致性。',
     whyItMatters:
       'MTP 已成为常见预训练配方；Soft-MTP 让其在投机解码与零样本场景下更便宜、更稳，是训练侧接到推理加速的代表性接口。',
   },
@@ -1142,6 +1142,29 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'lod-attention',
+    en: 'LoD Attention (Level of Detail Attention)',
+    zh: '细节层次注意力（LoD）',
+    category: '推理与效率',
+    explanation:
+      'Level of Detail（LoD）Attention（Featherless AI，arXiv 2612.06330，2026-11 提交、12 月更新）：一种对稠密 softmax 注意力的免训练近似，不丢弃不重要的 key，而是以更低分辨率表示它们。多数稀疏注意力只保留一部分 key、忽略其余：估计一旦出错，重要 key 就完全不贡献；即便估计正确，softmax 的分母变小也会扭曲保留下来的权重。LoD 把远程 KV 按相似度分成区域（可增长区域用类似 KVM / 在线向量量化的追加–合并更新维护），查询周围始终保留一个局部窗口；不重要的区域保持「关闭」，每个只贡献一个区域摘要 KV；更重要的区域被「打开」，双层形式下贡献其全部 KV。递归的三层形式再把打开的区域细分为最多 16 个 KV 的页，只展开最重要的两页，区域的其余部分仍以扣除这些页后的摘要参与，因此保留关闭摘要总比直接省略它们更接近稠密注意力的 softmax 分母。语言推理无需改预训练权重，prefill 为 O(N^1.5)、每步 decode 为 O(N^0.5)。在 Qwen3.8 与 K2 Horizon 上大体保住整体质量；Qwen3.8、128K 提示、batch 8 下，双层 LoD 的注意力计算在 prefill 与 decode 都加速超过 6×；相似度分组还允许把 KV 缓存压成紧凑的 INT4 表示。也演示了用于 MiniMax-H3 视频生成，代码以 Apache 2.0 开源。',
+    whyItMatters:
+      '稀疏注意力的代价不只是少算，而是「没被选中的 key 等于不存在」，这让它难以直接套到预训练权重上。把长上下文的「分辨率」当成可分配的预算，用粗摘要代替丢弃，是 2026 相对块稀疏与索引稀疏的一条免训练替代路线，与 ZHA、潜在稀疏注意力的层次检索思路相近，但落点在保住 softmax 的整体归一化。',
+    yearHint: '2026',
+  },
+  {
+    id: 'glad-mtp',
+    en: 'GLAD-MTP',
+    zh: '接地重入多词元草稿（GLAD-MTP）',
+    category: '推理与效率',
+    explanation:
+      'GLAD-MTP（Grounded re-entry with Latent carry and Anchored attention for multi-token Drafting，Reflection，2026-12-08，随 Beam 2 预训练报告发布）：与基座一同训练、用于推测解码的多词元草稿头。标准 MTP 头（如 DeepSeek-V3）作用在单个隐向量上并串行串接草稿步，共享层一旦被展开到训练见过的深度之外，草稿质量就会下降。GLAD-MTP 原生工作在 Beam 2 的四条钉范数残差流上，在一个复用层里组合三种机制：每一步都从主模型最终流的新副本重新出发（grounded re-entry）；从第二步起，经可学习投影并入上一步草稿的输出状态（latent carry）；始终注意第一步固定下来的键和值（anchored attention）。训练只覆盖两个深度（第一步用交叉熵，再加对主模型分布的端到端总变差损失），使第二步与之后各步具有相同的输入结构，从而在更远的草稿位置仍保持较强的草稿一致性。报告称它让 RL rollout 的生成加速约 30–50%，在数百步展开上接受率几乎不降。',
+    whyItMatters:
+      'MTP 草稿头的瓶颈常常是「展开得越远，草稿越不像目标模型」。把「重新接地、携带上一步潜状态、锚定第一步注意力」写进多流残差，是 2026 让预训练 MTP 在更长前瞻上仍能稳定充当推测草稿器、并直接加速 RL rollout 的一条高信号设计。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1373,7 +1396,7 @@ export const terms: Term[] = [
     explanation:
       '围绕基础模型的执行脚手架：工具路由、状态/记忆、权限与安全哨兵、子 Agent 编排、校验与重试等运行时组件。模型负责推理，Harness 负责把推理落到可靠、可审计的多步执行。',
     whyItMatters:
-      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。Freehand 则把 Bitter Lesson 用到壳层本身：给前沿模型只留 shell、可编辑记忆与资源计量，说明预设对弱模型是拐杖、对强模型可能变成笼子。MemRSI 把 Harness 用到记忆智能体的训练环：在策略饱和后递归修订反馈与优化规则，而不是只改运行时工具壳。',
+      '2025–2026 业界共识「模型能力只是一半，另一半是 Harness」；Harness²、Work Agents 等近期工作把它推成独立技术层，与 MCP/A2A 共同构成 Agent 工程栈。TransHarness 则把演化出的干预策略做成跨基准可迁移，避免只在演化集上刷分。BaseRSI 进一步把壳层增益经无训练编辑写回基座权重，使递归自改进不再只停在运行时脚手架。Freehand 则把 Bitter Lesson 用到壳层本身：给前沿模型只留 shell、可编辑记忆与资源计量，说明预设对弱模型是拐杖、对强模型可能变成笼子。MemRSI 把 Harness 用到记忆智能体的训练环：在策略饱和后递归修订反馈与优化规则，而不是只改运行时工具壳。Harness Adapter（Hugging Face，2026-12-07）则从权重侧适配壳层：用异步 GRPO 只训练一个小 LoRA，让开源模型更会用某个特定壳层的工具。',
     yearHint: '2025–2026',
   },
   {
@@ -1484,6 +1507,18 @@ export const terms: Term[] = [
       'Freehand（微软亚洲研究院等，AgentOpt 系列，arXiv 2612.02442，2026-12）：把 Bitter Lesson 用到 Agent Harness。主流壳层常在见任务之前就替模型定好策略提示、工具集与超时、以及阈值压缩记忆；这对弱模型是拐杖，对前沿模型却可能成为笼子。Freehand 只保留观察–推理–行动循环，把策略、执行与工作记忆全部交回模型：约 200 词的描述性提示只说明循环与接口如何运作；唯一工具是 bash(command, timeout_s?)，模型按任务自己拼工具与脚本；把对话历史暴露为可编辑的 transcript.json，并在每轮附上一行状态页脚（轮次、上下文大小、累计 token/费用与耗时），由模型自己决定何时剪裁记忆。在五个领域、三个前沿模型家族的 11 项设定上，它全面超过各模型官方壳层（Codex、Claude Code、Gemini CLI），平均高 5.1 分、成本低 49%，对照重跑中其他壳层还慢 17–62%；对更弱档模型则官方壳层重新占优。',
     whyItMatters:
       '「模型能力只是一半，另一半是 Harness」之后，壳层该不该替模型做决定，取决于模型有多强。把壳层减到 shell、可编辑记忆与资源计量，是 2026 把 Bitter Lesson 写进 Agent 运行时的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'harness-adapter',
+    en: 'Harness Adapter',
+    zh: '壳层适配器（Harness Adapter）',
+    category: 'Agent与工具',
+    explanation:
+      'Harness Adapter（Hugging Face，2026-12-07）：加在语言模型上的一小套权重（通常是 LoRA），专门让模型更好地使用某一个 Agent Harness。同一模型放进 Pi 与 Codex CLI 等不同壳层，得到的提示、工具和推进方式都不同，结果也常常不同；开源权重若很少在目标壳层里练习，就会把时间花在反复试错工具用法上。训练时保持壳层循环不变、冻结基座权重：壳层在沙箱里执行任务并照常调用模型，代理记录模型生成的 token，校验器（例如运行测试）判断结果是否达标，再用 TRL 的异步 GRPO 训练器从同一任务的多次尝试中学习，同时下一批尝试已经在跑。奖励让成功且工具调用更少的尝试得分更高；在 Inkling 2 Mini 的配方消融中，把正确轨迹上的长度惩罚上限设为 65,536 token，并把固定 0.1 奖励加成换成随工具调用次数递减的 0.1·clip(1 − n_calls/30, 0, 1)，token 效率最好且不伤下游分数。在 Terminal-Bench 2.1 上，Inkling 2 Mini 的 Pi 适配器在三次尝试中至少一次解出 89 题里的 70.8%，基座为 56.2%（同为 Pi、高推理强度、每题一小时上限）。推理时可把适配器与基座一起加载，也可合并权重后作为单一模型部署。Hugging Face 为 Inkling 2 Mini 训练了 Pi、Hermes Agent、Codex CLI、Oh My Pi、OpenCode 与 DeepSeek Harness 六个壳层的适配器，Hub 上带 harness-adapter 标签的社区训练已约 200 次。',
+    whyItMatters:
+      '「模型能力只是一半，另一半是 Harness」之后，适配的对象不必是任务本身，也可以是壳层的工具约定。用壳层内的强化学习只训一个小 LoRA，把开源模型对齐到具体壳层，是 2026 把 Agent 工程从改提示、演化壳层推进到可复用权重适配的一条社区路线。',
     yearHint: '2026',
   },
 
@@ -2709,6 +2744,22 @@ export const edges: Edge[] = [
   { source: 'specwam', target: 'vla', type: 'stacks-with' },
   { source: 'specwam', target: 'lora', type: 'stacks-with' },
   { source: 'specwam', target: 'dstreamer', type: 'stacks-with' },
+
+  { source: 'lod-attention', target: 'latent-sparse-attention', type: 'alternative-to' },
+  { source: 'lod-attention', target: 'msa2', type: 'alternative-to' },
+  { source: 'lod-attention', target: 'zha', type: 'stacks-with' },
+  { source: 'lod-attention', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'lod-attention', target: 'long-context', type: 'enables' },
+
+  { source: 'glad-mtp', target: 'mtp', type: 'evolved-from' },
+  { source: 'glad-mtp', target: 'speculative-decoding', type: 'stacks-with' },
+  { source: 'glad-mtp', target: 'mhc', type: 'stacks-with' },
+  { source: 'glad-mtp', target: 'g-mtp', type: 'alternative-to' },
+
+  { source: 'harness-adapter', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'harness-adapter', target: 'lora', type: 'part-of' },
+  { source: 'harness-adapter', target: 'grpo', type: 'stacks-with' },
+  { source: 'harness-adapter', target: 'transharness', type: 'alternative-to' },
 
 ]
 
