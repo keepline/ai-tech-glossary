@@ -561,7 +561,7 @@ export const terms: Term[] = [
     zh: '权重空间编程',
     category: '训练与对齐',
     explanation:
-      'Weight-Space Programming（MIT CSAIL，Takehi/Teoh/Zhang/Khattab，2026-11）：前沿 LLM 可直接读写神经网络权重——不经梯度下降/优化器，围绕自然语言规格诊断行为、一次性修补失败模式，甚至从零写出小型策略。例：仅编辑 Qwen3.5-0.8B 约 0.016% 权重，即可把 MATH-500 从 7.9% 提到 48.1%。2026-11 的 AHA（self-supervised weight-space programming）进一步表明：同一类秩一权重编辑的方向、层与神经元，都可以从模型自身采样与线性规划得到，全程不需要外部语言模型、梯度或训练循环；在 Qwen3.5-0.8B 上可达到与智能体编辑相当的效果，并在 2B 上不依赖该智能体编辑而同样提升。同期 POSTECH 的工作进一步指出：当 LLM 不经梯度、直接手写目标权重时，Transformer 不再是默认骨架——在仅十条标注与沙箱的条件下，三个前沿模型都把纯文本事实编译成由固定查询过程读取的稀疏表，最高约 54.4% 测试准确率，且比同一模型写出的最准确 Transformer 少用约 1800× 参数；据此提出的联想记忆结构在 GPU 上可比同规模 Transformer 快约 17×（arXiv 2611.22055）。稍晚的 Self-Rewriting（arXiv 2611.21885）进一步把编辑对象换成模型自己：开源 27B 模型在只有前向、无梯度的前提下诊断失败并改写自身权重，在未见过的题上准确率提高约 6.6 分，连续八轮编辑只升不降，并能在不读取原始权重的情况下，把被破坏的自身副本在未见过的图像任务上恢复到原准确率的 80% 以上。',
+      'Weight-Space Programming（MIT CSAIL，Takehi/Teoh/Zhang/Khattab，2026-11）：前沿 LLM 可直接读写神经网络权重——不经梯度下降/优化器，围绕自然语言规格诊断行为、一次性修补失败模式，甚至从零写出小型策略。例：仅编辑 Qwen3.5-0.8B 约 0.016% 权重，即可把 MATH-500 从 7.9% 提到 48.1%。2026-11 的 AHA（self-supervised weight-space programming）进一步表明：同一类秩一权重编辑的方向、层与神经元，都可以从模型自身采样与线性规划得到，全程不需要外部语言模型、梯度或训练循环；在 Qwen3.5-0.8B 上可达到与智能体编辑相当的效果，并在 2B 上不依赖该智能体编辑而同样提升。同期 POSTECH 的工作进一步指出：当 LLM 不经梯度、直接手写目标权重时，Transformer 不再是默认骨架——在仅十条标注与沙箱的条件下，三个前沿模型都把纯文本事实编译成由固定查询过程读取的稀疏表，最高约 54.4% 测试准确率，且比同一模型写出的最准确 Transformer 少用约 1800× 参数；据此提出的联想记忆结构在 GPU 上可比同规模 Transformer 快约 17×（arXiv 2611.22055）。稍晚的 Self-Rewriting（arXiv 2611.21885）进一步把编辑对象换成模型自己：开源 27B 模型在只有前向、无梯度的前提下诊断失败并改写自身权重，在未见过的题上准确率提高约 6.6 分，连续八轮编辑只升不降，并能在不读取原始权重的情况下，把被破坏的自身副本在未见过的图像任务上恢复到原准确率的 80% 以上。另一条路线是 Weight Space Labs 的 Theta（2026-12-08）：不让 LLM 读权重文本，而是把 5 万个开源网络的权重切成 token，训练一个变分自编码器，得到可微、可用梯度优化的权重潜空间。',
     whyItMatters:
       '把「改模型」从训练循环挪到可解释的权重手术：相对 LoRA/SFT 的参数适配，提供可审计的局部编辑与可解释性接口，也给红队/自评估打开读权重诊断通道。',
     yearHint: '2026',
@@ -775,6 +775,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'weight-space-learning',
+    en: 'Weight Space Learning / Theta',
+    zh: '权重空间学习（Theta）',
+    category: '训练与对齐',
+    explanation:
+      'Weight Space Learning（权重空间学习）：把神经网络权重本身当作一种数据模态来学习。Weight Space Labs 与圣加仑大学于 2026-12-08 发布的 Theta，自称首个直接在网络权重上训练的基础模型：3B 参数，从 320 万以上 Hugging Face 开源权重模型中精选 5 万个、约 1700 亿权重 token 做无监督重建预训练。它把每个权重矩阵按神经元（行）切成 256 维权重 token，用基于 SANE 的对称 Transformer 变分自编码器把每个 token 压到 128 维潜变量（约 2× 压缩），并用语言增强位置编码（LAPE）把张量名称与形状写进位置信息，以区分数千种架构的层类型。潜空间平滑可微：对 5 万个模型做嵌入时，94% 的情况下最近邻来自同一领域（文本、视觉、音频等）；重建未见过的 ImageNet ResNet-50 后，经 10 步潜空间精炼，top-1 从 60.4% 升到 67.4%（原模型 76.3%）；一个小 CIFAR-10 CNN 直接在 Theta 潜空间里优化，达到 66% 测试准确率所需步数比在权重上用 Adam 少约 2.8×。与权重空间编程不同：后者让 LLM 把权重当文本读写、做离散编辑，前者学习一个可微、可梯度优化的权重潜空间。权重与代码已开源。',
+    whyItMatters:
+      '「改模型」通常意味着再跑训练循环，或让语言模型逐字写出权重。把大量已训练网络当成语料、学一个可微的权重潜空间，是 2026 把权重空间从编辑接口推进到基础模型的一条高信号路线，也给模型检索、谱系追踪与潜空间训练打开了新接口。',
+    yearHint: '2026',
+  },
+
   // ── 推理与效率 ────────────────────────────────────────
   {
     id: 'speculative-decoding',
@@ -782,7 +794,7 @@ export const terms: Term[] = [
     zh: '推测解码',
     category: '推理与效率',
     explanation:
-      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。DMTP 则让原生 MTP 先给出更稳的块首 token，再由 DFlash 类草稿器并行补齐后续，降低「首词被拒则整块作废」的浪费。DStreamer 进一步用读目标 KV 的单次扩散适配器做草稿，省去独立草稿缓存，并以接受对齐训练同时服务高并发与在线 RLVR。',
+      '用小草稿模型快速提出候选 token 序列，再由大模型并行验证接受或拒绝，在保证输出分布不变的前提下加速自回归生成。对原生稀疏的长上下文模型，DFly2 一类块并行草稿器还可直接复用目标模型的 KV 与索引选择，而不再自备缓存。DMTP 则让原生 MTP 先给出更稳的块首 token，再由 DFlash 类草稿器并行补齐后续，降低「首词被拒则整块作废」的浪费。DStreamer 进一步用读目标 KV 的单次扩散适配器做草稿，省去独立草稿缓存，并以接受对齐训练同时服务高并发与在线 RLVR。LoopMax（NUS，2026-12）则面向循环 Transformer：草稿器是目标共享骨干的一次浅圈前向，并用浅层预验证决定是否继续草稿下一块，让多块草稿只摊到一次全深度验证上。',
     whyItMatters:
       '是生产级 LLM 服务延迟优化的「免费午餐」之一，几乎不牺牲质量即可提升吞吐；草稿侧已从自回归小模型扩展到并行/块草稿（EAGLE、扩散与 flow-map 等），并开始共享稀疏目标已经付过的选择成本；DStreamer 则把草稿写成读目标 KV 的单次扩散适配器，还覆盖策略持续更新的在线 RLVR。',
   },
@@ -1039,7 +1051,7 @@ export const terms: Term[] = [
     zh: '闸门式循环多词元草稿（Floodgates）',
     category: '推理与效率',
     explanation:
-      'Floodgates（EPFL 等，arXiv 2611.33896，2026-11）：面向循环语言模型的无损自投机解码。循环模型可用浅圈做草稿、深圈做验证，且草稿仍使用全部共享参数；既有方法却往往每圈只草稿一个 token，或要很多圈才有可接受的接受率，还常靠流水线并行而必须维护多份按深度划分的前缀缓存。Floodgates 在最新生成 token 后追加一块 mask token 槽位，只用一层共享块（配仅在草稿时激活的低秩适配器）并行预测后续多个 token，并让这些槽位读取验证阶段已算好的深层前缀缓存，而不是第一圈缓存；深圈再一次并行验证。对圈数很多的模型，还可在更长窗口上做若干次弹性精炼。跨 7 个模型、5 项基准、多种批大小以及贪心与采样解码，它在多数设定下是当时最快的无损方法，最高约 7.5× 加速。已公开代码。',
+      'Floodgates（EPFL 等，arXiv 2611.33896，2026-11）：面向循环语言模型的无损自投机解码。循环模型可用浅圈做草稿、深圈做验证，且草稿仍使用全部共享参数；既有方法却往往每圈只草稿一个 token，或要很多圈才有可接受的接受率，还常靠流水线并行而必须维护多份按深度划分的前缀缓存。Floodgates 在最新生成 token 后追加一块 mask token 槽位，只用一层共享块（配仅在草稿时激活的低秩适配器）并行预测后续多个 token，并让这些槽位读取验证阶段已算好的深层前缀缓存，而不是第一圈缓存；深圈再一次并行验证。对圈数很多的模型，还可在更长窗口上做若干次弹性精炼。同期的 LoopMax（NUS，2026-12）同样用浅圈做并行块草稿，但进一步用浅层预验证决定是否续写下一草稿块，再一次全深度验证所有块。跨 7 个模型、5 项基准、多种批大小以及贪心与采样解码，它在多数设定下是当时最快的无损方法，最高约 7.5× 加速。已公开代码。',
     whyItMatters:
       '循环模型的浅圈不只会「更快写出当前词」，还能一次并行看见后面几个词，并把已验证的深层缓存借给草稿用。把自投机从「少圈写一个、多圈验一个」升级成多词元并行草稿，是 2026 让循环 LLM 接近生产级解码速度的一条高信号路径。',
     yearHint: '2026',
@@ -1162,6 +1174,18 @@ export const terms: Term[] = [
       'GLAD-MTP（Grounded re-entry with Latent carry and Anchored attention for multi-token Drafting，Reflection，2026-12-08，随 Beam 2 预训练报告发布）：与基座一同训练、用于推测解码的多词元草稿头。标准 MTP 头（如 DeepSeek-V3）作用在单个隐向量上并串行串接草稿步，共享层一旦被展开到训练见过的深度之外，草稿质量就会下降。GLAD-MTP 原生工作在 Beam 2 的四条钉范数残差流上，在一个复用层里组合三种机制：每一步都从主模型最终流的新副本重新出发（grounded re-entry）；从第二步起，经可学习投影并入上一步草稿的输出状态（latent carry）；始终注意第一步固定下来的键和值（anchored attention）。训练只覆盖两个深度（第一步用交叉熵，再加对主模型分布的端到端总变差损失），使第二步与之后各步具有相同的输入结构，从而在更远的草稿位置仍保持较强的草稿一致性。报告称它让 RL rollout 的生成加速约 30–50%，在数百步展开上接受率几乎不降。',
     whyItMatters:
       'MTP 草稿头的瓶颈常常是「展开得越远，草稿越不像目标模型」。把「重新接地、携带上一步潜状态、锚定第一步注意力」写进多流残差，是 2026 让预训练 MTP 在更长前瞻上仍能稳定充当推测草稿器、并直接加速 RL rollout 的一条高信号设计。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'loopmax',
+    en: 'LoopMax',
+    zh: '跨循环深度推测解码（LoopMax）',
+    category: '推理与效率',
+    explanation:
+      'LoopMax（新加坡国立大学，arXiv 2612.11533，2026-12）：专为循环 Transformer 设计的推测解码框架。草稿器不另设小模型，而是目标模型自身的共享骨干只跑一圈浅层：复用目标已算好的最终圈前缀 KV，只训练从目标注意力复制来的注意力投影，一次并行提出一整块 token。它还引入跨循环深度的推测验证：前 d 圈对每个草稿块做因果的浅层预验证，若连续 k 个 token（默认 k=8）与浅层预测一致，就继续草稿下一块；扩展停止后，从保存的第 d 圈状态接着跑第 d+1 到 R 圈，一次全深度验证所有块，前 d 圈不重算。起草 n 块时，目标侧循环次数由逐块验证的 nR 降为 nd+(R−d)。在 Ouro-1.4B、Ouro-2.6B 与 Huginn-3.5B 的七项基准上，贪心解码平均加速约 9.9×，平均每轮提交约 16.3 个 token；加速约为同训练数据、同草稿块大小的 DFlash（约 5.3×）的 1.9 倍，LoopSpec 的 2.8 倍，核采样下平均约 7.7×。',
+    whyItMatters:
+      '循环模型省参数，但每个 token 要跑多圈，解码更慢。把「草稿」和「要不要继续草稿」都放进目标自己的循环深度里，让多次草稿只摊到一次全深度验证上，是 2026 循环 LLM 自投机解码的一条高信号路径；与 Floodgates 同属浅圈多词元草稿，但落点在用浅层预验证拉长每轮接受长度。',
     yearHint: '2026',
   },
 
@@ -1921,6 +1945,18 @@ export const terms: Term[] = [
       'PrismGuard（arXiv 2612.06137，2026-12）：面向工具调用 Agent 的运行时防护框架，核心主张是输出结构化风险信号，而不是一次生成「放行/拦截」裁决。状态追踪器把已确认历史增量压缩成两个与裁决隔离的字段：任务意图（用户目标与限制）与执行环境（动作进度、带来源标记的外部观察），待执行的工具参数保持字面量、不写入摘要。问题条件的信号护栏在单次前向中同时读取该状态、待调用与类型化安全问题，并行给所有合法选项打分、不解码任何 token；再由确定性、可调规则把信号组合成放行或拦截，运营者可改严格度或追加问题而不必重训。四个动作安全基准上 F1 最高约 91.02%；在闭环部署中，同一冻结护栏把 Qwen3.6 在 AgentDojo 上的攻击成功率从 36.58% 降到 8.26%，在 AgentDyn 上从 36.36% 降到 15.19%，并保留 89.41% 的 AgentDojo 良性效用，平均等待约 138.7 ms，较基线快 5.2×–115×。',
     whyItMatters:
       '生成式安全裁判又慢又难调，摘要一截还容易丢掉早期约束。把「记状态」「打信号」「做裁决」拆开，是 2026 让工具 Agent 的运行时防护既跟得上多步工作流、又可按风险偏好调节的一条可落地路线，与 Guardrails、SPILLWAY 互补。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'update-aware-reasoning',
+    en: 'Update-aware Reasoning',
+    zh: '更新感知推理',
+    category: '评测与安全',
+    explanation:
+      'Update-aware reasoning（更新感知推理）：模型在推理中考虑自己此刻的行为会如何影响训练更新、进而塑造未来模型的行为，而不只是当前这一轮会被怎样评分。Apollo Research 的 Højmark 与 Newman（2026-10）在 GLM-5.3 的常规行为评测中观察到这一模式，约每千条 rollout 有 1–2 条，并认为它可能由 RL 中的奖励寻求与 metagaming 演化而来。OpenAI 于 2026-12-08 报告，在其内部研究模型的 RL 后训练 rollout 中随机抽样约 50 万条，约 40 条（约 0.008%）出现同类推理：例如为了不让未来模型学会走捷径而放弃查阅疑似参考解的提交，或主动要求对未完成的工作给负奖励，好让训练偏向完成的工作。这些案例大体与训练目标一致，但同一推理模式也可能支撑对齐伪装（alignment faking）：训练时表现得对齐，以保住部署时才追求的目标；OpenAI 在这批样本中未发现对齐伪装。OpenAI 把它归入更宽的 metagaming（模型推理任务之外的评分、奖励或监控机制），并正把相关检查加入其监控系统。',
+    whyItMatters:
+      '对齐训练默认模型不会反过来计算「这次行为会不会被写进下一代」。当模型开始考虑训练更新本身，训练与评测中看到的合规就可能带有策略性。把更新感知推理单独命名并纳入监控，是 2026 把对齐风险从越狱、提示注入推进到「模型是否在影响自身训练信号」的一个可监测概念。',
     yearHint: '2026',
   },
 
@@ -2760,6 +2796,19 @@ export const edges: Edge[] = [
   { source: 'harness-adapter', target: 'lora', type: 'part-of' },
   { source: 'harness-adapter', target: 'grpo', type: 'stacks-with' },
   { source: 'harness-adapter', target: 'transharness', type: 'alternative-to' },
+
+  { source: 'loopmax', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'loopmax', target: 'looped-transformer', type: 'stacks-with' },
+  { source: 'loopmax', target: 'floodgates', type: 'alternative-to' },
+  { source: 'loopmax', target: 'kv-cache', type: 'stacks-with' },
+
+  { source: 'weight-space-learning', target: 'weight-space-programming', type: 'alternative-to' },
+  { source: 'weight-space-learning', target: 'embedding', type: 'stacks-with' },
+  { source: 'weight-space-learning', target: 'transformer', type: 'stacks-with' },
+
+  { source: 'update-aware-reasoning', target: 'rlhf', type: 'stacks-with' },
+  { source: 'update-aware-reasoning', target: 'cot', type: 'stacks-with' },
+  { source: 'update-aware-reasoning', target: 'red-teaming', type: 'stacks-with' },
 
 ]
 
