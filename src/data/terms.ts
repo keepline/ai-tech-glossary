@@ -787,6 +787,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'ecos',
+    en: 'ECOS / Exploration-Calibrated On-Policy Self-Distillation',
+    zh: '探索校准的在策略自蒸馏（ECOS）',
+    category: '训练与对齐',
+    explanation:
+      'ECOS（Exploration-Calibrated On-policy Self-distillation，arXiv 2612.09310，2026-12）：在策略自蒸馏（OPSD）在学生自己的轨迹上提供稠密的逐 token 监督；「奖励外推」会放大教师与学生的对数概率差，得到更有区分度的目标，从而改善学习。但作者发现，用外推目标训练时跨随机种子极不稳定，有的运行几步内就崩塌，且失败有一致的特征：学生生成的熵骤降，采样近乎确定，输出变短且退化。ECOS 为此估计每个外推目标对生成熵的影响：熵的下降仍与教师一致的目标予以保留，会过度压低熵的目标则重新校准。在十五组任务–尺度设定上，ECOS 取得更好的任务表现，跨种子稳定性也更高。',
+    whyItMatters:
+      '自蒸馏里把教师信号「拉得更尖锐」常被当作免费增益，代价却可能是把探索一起挤掉、让训练在部分种子上直接崩掉。把「这个外推目标会不会把生成熵压得过狠」写成可估计、可校准的量，是 2026 让稠密的在策略自蒸馏在多种子下仍能稳定训练的一条高信号修正。',
+    yearHint: '2026',
+  },
+
   // ── 推理与效率 ────────────────────────────────────────
   {
     id: 'speculative-decoding',
@@ -1802,6 +1814,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'anchor-producer',
+    en: 'Anchor-Producer Architecture / Speak Early, Commit Late',
+    zh: '主播–制片人架构（先开口、晚承诺）',
+    category: '多模态',
+    explanation:
+      'Anchor-Producer（主播–制片人）架构（Sophon-Realtime v2，arXiv 2612.12517，2026-12）：语音助手要在一秒内开始回应，难题却需要数秒推理。论文借用直播新闻的分工——主播不停口、避免冷场，耳返里的执行制片人（EP）核对事实、数字与结论——把两种角色写进同一个全双工音频语言模型：在 Sophon-Realtime v2 中，单个 27B 模型在一张 GPU 上判断用户是否说完，以 EP 身份从用户音频私下推理，再以主播身份逐分句开口，读出已经到达的推理。核心问题是口头发言何时可以承诺一个答案，因为话一旦被听到只能事后撤回。其承诺策略允许主播自由铺垫，但在 EP 给出支持之前，不能说出结论或数字。在同一权重、1000 道 Big Bench Audio 上，在已具备边说边想的前提下，仅这一策略就把口头答案准确率从 83.1% 提到 97.6%，撤回率从 11.6% 降到 2.2%（纠正 159 题、损失 14 题），首个声音只多延迟 0.34 秒。节奏控制（pacing）让主播只在已排队的语音快播完时才写下下一分句，把输出限制在语速，把算力留给 EP。相对直接作答，完整结构把 Big Bench Audio 从 52.7% 提到 97.6%（各题型提升 40 到 51 分），VoiceBench BBH 从 68.0 提到 88.5，MMSU 从 59.2 提到 82.3，并比「先想完再开口」早 4.4 秒出声。发布的 29B 系统按实际说出的音频评判为 97.1%，高于公开榜单上所有 OpenAI realtime 模型。权重、代码与评测脚本以 Apache-2.0 发布。',
+    whyItMatters:
+      '全双工语音交互的矛盾是「要快开口」与「要想清楚」抢同一段时间。把两者拆成主播与制片人两个角色，并用承诺策略禁止在推理到位前说出结论，是 2026 让边说边想既早开口、又不容易说错再撤回的一条高信号设计；与面向解码延迟的 Speculative Listening 互补，它处理的是「说什么、何时说死」。',
+    yearHint: '2026',
+  },
+
   // ── 评测与安全 ────────────────────────────────────────
   {
     id: 'llm-judge',
@@ -2057,6 +2081,17 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'armil',
+    en: 'Armil / Verifiable RSI',
+    zh: '可验证的基础设施递归自改进（Armil）',
+    category: '基础设施与部署',
+    explanation:
+      'Armil（arXiv 2612.11567，2026-12）：面向 AI 执行栈的可验证递归自改进（verifiable recursive self-improvement, VRSI）系统。大模型已能优化运行自身的算子与运行时，优化器因此可以跨轮加速自己的基础设施；但当模型跑在并继承自己改过的栈上时，只按汇总指标放行晋升，可能让静默的数值错误污染基线，并挡住之后的修复。Armil 让自托管优化器改进自己的执行栈，每个晋升版本须先通过独立的算子验证 Aritheia，再由 Armil 的自动控制器晋升。服务侧，DeepSeek V4.1 Flash 在自己的八卡栈上跨 11 个晋升版本自主改进，并保持 100 万 token 上下文：自适应试验长度下吞吐提升 10.17×（并发 128 时从每分钟 75.40 个正确答案到 766.51 个），优化器自身 128 个任务的回放时间下降 88.5%（493.3 秒到 56.7 秒，8.70×）。训练侧，Claude Fable 5.1 加速了四项 TPU 负载中的两项（1.61× 到 1.64×），并通过梯度与验证损失检查。在 VRSI-Bench 上，四个受控的错误候选通过了回放或输出容差检查，却被 Aritheia 拒绝，而双方都接受了正确的融合。跨三代实验中，回放筛选晋升了错误的反向算子及其编译形式，随后又以 0.96× 的速度拒绝了正确修复，使最终验证损失升高 9.1%–9.5%；Aritheia 则在第一代就拒绝该错误，并与基线损失持平。',
+    whyItMatters:
+      '让模型改进自己运行的内核，速度可以跨代叠加，但一次静默的数值错误会写进后续所有版本。把独立的算子级验证放在晋升之前，是 2026 把递归自改进从任务、壳层与记忆推进到执行基础设施、同时避免「越改越快却越改越错」的一条高信号路径。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -2810,6 +2845,19 @@ export const edges: Edge[] = [
   { source: 'update-aware-reasoning', target: 'cot', type: 'stacks-with' },
   { source: 'update-aware-reasoning', target: 'red-teaming', type: 'stacks-with' },
 
+  { source: 'ecos', target: 'p2-mopd', type: 'stacks-with' },
+  { source: 'ecos', target: 'steerdistill', type: 'stacks-with' },
+  { source: 'ecos', target: 'grpo', type: 'stacks-with' },
+
+  { source: 'anchor-producer', target: 'whisper-asr', type: 'stacks-with' },
+  { source: 'anchor-producer', target: 'omni-model', type: 'stacks-with' },
+  { source: 'anchor-producer', target: 'speculative-listening', type: 'stacks-with' },
+  { source: 'anchor-producer', target: 'cot', type: 'stacks-with' },
+
+  { source: 'armil', target: 'evolving-infra', type: 'stacks-with' },
+  { source: 'armil', target: 'inference-engine', type: 'stacks-with' },
+  { source: 'armil', target: 'a-rsi', type: 'stacks-with' },
+  { source: 'armil', target: 'basersi', type: 'alternative-to' },
 ]
 
 
