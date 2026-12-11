@@ -1201,6 +1201,30 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'refmem',
+    en: 'RefMem / Refreshable Memory',
+    zh: '可刷新记忆（RefMem）',
+    category: '推理与效率',
+    explanation:
+      'Refreshable Memory（RefMem，Farid Adilazuarda、Piotr Nawrot、Edoardo M. Ponti，arXiv 2612.10052，2026-12）：Transformer 的记忆是被动保留的，键值对随上下文线性增长，主导训练与推理的峰值显存和延迟；而人脑与芯片里的记忆只有被主动刷新才得以保留。已有方法要么每一步重新评估整段记忆（难以扩展），要么不考虑未来信息就淘汰 token。RefMem 让每个键值对在每次跨过窗口边界时，按层、按头对照最新查询重新评估一次，从而把 KV Cache 变成大小自适应的循环状态；保留策略先用自蒸馏、再用任务奖励学习，并施加惩罚以保证记忆亚线性增长。同一套循环也用于训练：序列按块处理，压缩后的记忆在块间传递，而梯度仍贯穿整条序列。用 RLVR 在最长 160k token 的提示上后训练 Qwen3-4B-Thinking 时，RefMem 在六个长上下文基准上的准确率与完整记忆在统计上无显著差异，而一次性淘汰（DMS）和压缩成文本（受 MemAgent 启发）则明显更差。同时，它在 H200 上让单个训练步容纳约 3 倍上下文，在 SGLang 上可同时服务多达 6 倍请求，吞吐为 2.2 倍。',
+    whyItMatters:
+      '长上下文的代价不只在推理，也卡在长上下文训练本身。把 KV 记忆改成「跨过窗口边界才按最新查询重新评估」的可刷新状态，并让训练与推理共用同一套循环，是 2026 用更少加速器训练更长上下文、同时提升服务并发的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'authoritykv',
+    en: 'AuthorityKV / Compression-Induced Authority Reversal',
+    zh: '防权威反转的 KV 缓存压缩（AuthorityKV）',
+    category: '推理与效率',
+    explanation:
+      'AuthorityKV（Xingjian Zhang，arXiv 2612.14376，2026-12，EACL 2027 主会）：KV 缓存压缩保留打分器认为最新或最显著的提示 token，淘汰其余部分。但提示并不是一串平铺的 token：系统与开发者指令必须压过用户、工具和检索文档中与之冲突的文本。论文指出压缩可能悄悄破坏这一顺序——在「压缩诱发的权威反转」（compression-induced authority reversal）中，完整缓存下遵循上级指令的模型，在缓存被压缩后转而遵循冲突的低权威指令。在三个指令微调模型、三种常用压缩器上，7,200 个未压缩时答对的决策中有 2,055 个发生反转。AuthorityKV 是一条免训练规则，可在预算不变的前提下接入任何基于打分的压缩器：受保护片段优先保留，被降级片段优先淘汰，中间部分仍由原打分器排序。仅凭编排器本来就掌握的对话角色与来源信息，就能消除 91% 的反转；配合句级注入检测器且无需标注时为 97%；有标注的片段边界时全部消除。同一规则还提升了 System-IFEval 上的系统提示遵循率，并在 LongBench 上拦截注入指令、同时把答案留在缓存里；结论在 14B 模型与两种并列打破规则下同样成立。',
+    whyItMatters:
+      'KV 压缩通常只按「重要不重要」取舍，忽略了提示里「谁说了算」的层级。把权威反转定义成可测量的失效模式，并用角色与来源信息决定保留优先级，是 2026 让长上下文压缩不再悄悄削弱指令层级、给提示注入留口子的一条高信号修正。',
+    yearHint: '2026',
+  },
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1823,6 +1847,18 @@ export const terms: Term[] = [
       'Anchor-Producer（主播–制片人）架构（Sophon-Realtime v2，arXiv 2612.12517，2026-12）：语音助手要在一秒内开始回应，难题却需要数秒推理。论文借用直播新闻的分工——主播不停口、避免冷场，耳返里的执行制片人（EP）核对事实、数字与结论——把两种角色写进同一个全双工音频语言模型：在 Sophon-Realtime v2 中，单个 27B 模型在一张 GPU 上判断用户是否说完，以 EP 身份从用户音频私下推理，再以主播身份逐分句开口，读出已经到达的推理。核心问题是口头发言何时可以承诺一个答案，因为话一旦被听到只能事后撤回。其承诺策略允许主播自由铺垫，但在 EP 给出支持之前，不能说出结论或数字。在同一权重、1000 道 Big Bench Audio 上，在已具备边说边想的前提下，仅这一策略就把口头答案准确率从 83.1% 提到 97.6%，撤回率从 11.6% 降到 2.2%（纠正 159 题、损失 14 题），首个声音只多延迟 0.34 秒。节奏控制（pacing）让主播只在已排队的语音快播完时才写下下一分句，把输出限制在语速，把算力留给 EP。相对直接作答，完整结构把 Big Bench Audio 从 52.7% 提到 97.6%（各题型提升 40 到 51 分），VoiceBench BBH 从 68.0 提到 88.5，MMSU 从 59.2 提到 82.3，并比「先想完再开口」早 4.4 秒出声。发布的 29B 系统按实际说出的音频评判为 97.1%，高于公开榜单上所有 OpenAI realtime 模型。权重、代码与评测脚本以 Apache-2.0 发布。',
     whyItMatters:
       '全双工语音交互的矛盾是「要快开口」与「要想清楚」抢同一段时间。把两者拆成主播与制片人两个角色，并用承诺策略禁止在推理到位前说出结论，是 2026 让边说边想既早开口、又不容易说错再撤回的一条高信号设计；与面向解码延迟的 Speculative Listening 互补，它处理的是「说什么、何时说死」。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'causalvit',
+    en: 'CausalViT / Native Causal Vision Encoder',
+    zh: '原生因果视觉编码器（CausalViT）',
+    category: '多模态',
+    explanation:
+      'CausalViT（arXiv 2612.11463，2026-12）：一种原生因果的视觉编码器，在历史记忆恒定的前提下扩展到百万级视觉 token，同时保留细粒度空间语义。核心是 3:1 的混合时空骨干：帧内双向交互，跨帧严格因果；Kimi Delta Attention（KDA）用固定大小的循环状态传递长程时间上下文，Mixture-of-Time Attention（MoTA）直接访问有界的近期邻域，并配合连续时间编码与专门的硬件高效内核。两阶段预训练：先用 200 亿图文对，再用 50 亿图文与 100 万小时视频文本数据（描述与问答），作为可独立迁移的视觉骨干。为进一步降低下游 LLM 的 prefill 成本，论文还配了 PatchSelector——在 CausalViT 上下文化特征上做与查询无关的稀疏 token 选择——以及稠密到稀疏的在策略蒸馏（D2S-OPD）。在公平对比下，CausalViT 在图像检索、图像理解（平均 +3.40）和冻结编码器长视频基准上超过主流视觉编码器；PatchSelector 去掉 60%–75% 的视觉 token 而精度几乎无损，在 256K 上下文下带来 2.23 倍 LLM prefill 加速。',
+    whyItMatters:
+      '小时级视频、直播流与多轮多模态智能体需要视觉编码器既能流式处理、又不让历史记忆随长度膨胀。用循环状态承载长程时间上下文、再以稀疏选择压缩送入 LLM 的视觉 token，是 2026 把视觉骨干推向百万 token 流式输入的一条高信号设计。',
     yearHint: '2026',
   },
 
@@ -2858,6 +2894,22 @@ export const edges: Edge[] = [
   { source: 'armil', target: 'inference-engine', type: 'stacks-with' },
   { source: 'armil', target: 'a-rsi', type: 'stacks-with' },
   { source: 'armil', target: 'basersi', type: 'alternative-to' },
+
+  { source: 'refmem', target: 'kv-cache', type: 'evolved-from' },
+  { source: 'refmem', target: 'long-context', type: 'stacks-with' },
+  { source: 'refmem', target: 'memory-agent', type: 'alternative-to' },
+  { source: 'refmem', target: 'grpo', type: 'stacks-with' },
+
+  { source: 'authoritykv', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'authoritykv', target: 'nohaircache', type: 'stacks-with' },
+  { source: 'authoritykv', target: 'prompt-injection', type: 'stacks-with' },
+  { source: 'authoritykv', target: 'guardrails', type: 'stacks-with' },
+  { source: 'authoritykv', target: 'refmem', type: 'stacks-with' },
+
+  { source: 'causalvit', target: 'vlm', type: 'part-of' },
+  { source: 'causalvit', target: 'long-context', type: 'stacks-with' },
+  { source: 'causalvit', target: 'omni-model', type: 'stacks-with' },
+  { source: 'causalvit', target: 'latent-sparse-attention', type: 'stacks-with' },
 ]
 
 
