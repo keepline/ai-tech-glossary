@@ -409,6 +409,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'sc-dllm',
+    en: 'SC-dLLM / Semi-Continuous Diffusion Language Model',
+    zh: '半连续扩散语言模型（SC-dLLM）',
+    category: '模型架构',
+    explanation:
+      'SC-dLLM（Semi-Continuous Diffusion Language Model，Xinyang Zhou、Zigeng Chen、Qi Li、Xinchao Wang，arXiv 2612.16310，2026-12）：连续扩散语言模型会在多个去噪步之间逐步细化尚未确定的 token 表示，但学会这种生成方式通常需要大量训练。SC-dLLM 是首个用少量数据把预训练自回归（AR）大模型转换成按块连续状态生成的方法。它用端点重建与区间内去噪的联合目标，让同一个预测器同时适配 MASK 输入、连续状态和已确定的干净 token 上下文。生成时，每一块从离散掩码开始，未确定的预测经由带随机性的连续状态继续细化，足够自信的预测再提交为离散 token。这种半连续过程让未确定位置保留并修正部分去噪状态，已完成的 token 则作为后续生成的上下文。7B 转换只用了约 11 亿额外训练 token，约为 ELF 所用 OpenWebText 训练预算的 1/41。在覆盖代码生成、数学、指令跟随和知识密集型问答的七项基准上，1.5B 与 7B 模型的总分分别为 46.8 和 63.89，超过各自的 AR 初始模型、AR 微调对照、Fast-dLLM v2 与 Fast-dLLM v2-FT。在 HumanEval Plus 和 MBPP Plus 上，7B 模型分别比 Fast-dLLM v2 高 1.83 和 8.47 分，吞吐分别为其 1.27 倍和 1.14 倍。代码与模型已公开。',
+    whyItMatters:
+      '把现成的自回归模型改造成扩散语言模型，关键在于少花训练数据，又不丢掉连续去噪能反复修正的好处。从离散掩码出发、在连续状态里细化、再提交离散 token，是 2026 用约四十分之一的训练预算把 AR 模型转成块式扩散生成、并在代码基准上同时拿到质量和吞吐的一条高信号路线。',
+    yearHint: '2026',
+  },
+
   // ── 训练与对齐 ────────────────────────────────────────
   {
     id: 'sft',
@@ -1582,6 +1594,18 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'searchevo',
+    en: 'SearchEvo / Harness Recursive Self-Improvement',
+    zh: '搜索智能体壳层递归自改进（SearchEvo）',
+    category: 'Agent与工具',
+    explanation:
+      'SearchEvo（Xikai Liu、Chunyang Li、Yingxin Li、Kaiyu Jiang、Bin Wen、Tingting Gao，arXiv 2612.15230，2026-12）：搜索智能体在开放网络上的能力不只取决于模型权重，也取决于它的壳层（harness），因此可以在测试时对壳层做递归自改进（Harness RSI）。但把已有方法直接用于开放网络搜索，会遇到验证、归因和编辑三方面的困难：检索静默失败、评委分数噪声大，会削弱验证；各层相互耦合、缺少因果顺序，失败难以归因；执行轨迹又长又杂，编辑效果难以预测。SearchEvo 由两部分组成。其一是七层分解：把三个锁定的评估层（沙箱、零缓存网关和评委）与四个按因果顺序排列的可演化执行层（检索工具、证据记忆、循环控制和调研规划）分开。其二是只在练习任务上进行的演化循环：根据与评委无关的执行信号自底向上诊断，按演化账本引导每次只改一层，再用三态接受门筛选候选。论文在 DRACO、ResearchRubrics、BrowseComp 和 WideSearch 上，用冻结的 DeepSeek-V4.1-Flash-1017、Qwen3.8-27B 和 Qwen3.5-9B 作为骨干评测。SearchEvo 在不同模型规模上都超过六个外部壳层：DRACO 分数最多比最强外部基线高 10.1 分，工具调用最多减少到原来的 1/6.9，端到端成本最多降低 57%。不设演化上限时，DeepSeek-V4.1-Flash-1017 在 ResearchRubrics 上达到 82.4，在完整 BrowseComp 上准确率为 88.3%。这些收益也能迁移到未见任务：只在 DRACO 练习集上演化出的壳层原样用于 ResearchRubrics，零样本提升最多 15.9 分。',
+    whyItMatters:
+      '搜索智能体的失败常常出在检索、记忆和循环控制这些壳层环节，而不只在权重。把评估层锁住、把可改的执行层按因果顺序排好，再依据与评委无关的信号每次只改一层，是 2026 让壳层递归自改进在开放网络搜索上可验证、可迁移的一条高信号做法。',
+    yearHint: '2026',
+  },
+
   // ── 多模态 ────────────────────────────────────────────
   {
     id: 'vlm',
@@ -1859,6 +1883,18 @@ export const terms: Term[] = [
       'CausalViT（arXiv 2612.11463，2026-12）：一种原生因果的视觉编码器，在历史记忆恒定的前提下扩展到百万级视觉 token，同时保留细粒度空间语义。核心是 3:1 的混合时空骨干：帧内双向交互，跨帧严格因果；Kimi Delta Attention（KDA）用固定大小的循环状态传递长程时间上下文，Mixture-of-Time Attention（MoTA）直接访问有界的近期邻域，并配合连续时间编码与专门的硬件高效内核。两阶段预训练：先用 200 亿图文对，再用 50 亿图文与 100 万小时视频文本数据（描述与问答），作为可独立迁移的视觉骨干。为进一步降低下游 LLM 的 prefill 成本，论文还配了 PatchSelector——在 CausalViT 上下文化特征上做与查询无关的稀疏 token 选择——以及稠密到稀疏的在策略蒸馏（D2S-OPD）。在公平对比下，CausalViT 在图像检索、图像理解（平均 +3.40）和冻结编码器长视频基准上超过主流视觉编码器；PatchSelector 去掉 60%–75% 的视觉 token 而精度几乎无损，在 256K 上下文下带来 2.23 倍 LLM prefill 加速。',
     whyItMatters:
       '小时级视频、直播流与多轮多模态智能体需要视觉编码器既能流式处理、又不让历史记忆随长度膨胀。用循环状态承载长程时间上下文、再以稀疏选择压缩送入 LLM 的视觉 token，是 2026 把视觉骨干推向百万 token 流式输入的一条高信号设计。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'code-as-pixels',
+    en: 'Code as Pixels',
+    zh: '代码即像素（Code as Pixels）',
+    category: '多模态',
+    explanation:
+      'Code as Pixels（Hongyang Du、Yunfei Xie、Cheng Wan、Xiaoyan Cong、Shihang Gui、Shitian Zhao 等，arXiv 2612.17346，2026-12）：传统计算机图形学把搭建场景布局与几何，和把它渲染成像素分成两步。扩散与流匹配模型主导了图像生成和编辑，却不擅长文字、布局和结构；自然语言提示无法指定精确的字形、数量或空间坐标。以往工作通过反演、速度编辑或注意力操纵在潜空间里引导生成，但相互纠缠的潜表示仍然难以控制。论文认为精确控制应放在显式的像素空间，并提出 Code as Pixels：一个免训练框架，用语言模型写出的程序来引导图像扩散。在某个中间去噪步，它把一步估计出的干净潜变量解码成图像，交给编码智能体查看并修改像素，然后重新编码，并且只对修改过的区域继续去噪。单轮文生图中，Code as Pixels 在七项基准里的六项取得开源最优，整体超过 Qwen-Image 和 Nano-Banana-Pro。三轮以内的细化让冻结的文生图模型无需微调就能做单轮编辑和不漂移的多轮编辑，超过 Nano-Banana-2 和 GPT-Image-2。继续加大测试时计算，还能让冻结的 MiniMax-H3-Image 超过闭源的 Nano-Banana-3。',
+    whyItMatters:
+      '扩散模型擅长真实感，却难以精确落实字形、计数和坐标。把确定性的代码编辑放进像素空间，再交回扩散模型完成其余生成，是 2026 让冻结的图像扩散模型在不微调的情况下获得精确生成与多轮编辑能力的一条高信号路线。',
     yearHint: '2026',
   },
 
@@ -2910,6 +2946,23 @@ export const edges: Edge[] = [
   { source: 'causalvit', target: 'long-context', type: 'stacks-with' },
   { source: 'causalvit', target: 'omni-model', type: 'stacks-with' },
   { source: 'causalvit', target: 'latent-sparse-attention', type: 'stacks-with' },
+
+  { source: 'sc-dllm', target: 'diffusion-lm', type: 'evolved-from' },
+  { source: 'sc-dllm', target: 'language-flow', type: 'alternative-to' },
+  { source: 'sc-dllm', target: 'diffusion', type: 'stacks-with' },
+  { source: 'sc-dllm', target: 'frequency-aware-remasking', type: 'stacks-with' },
+
+  { source: 'searchevo', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'searchevo', target: 'memrsi', type: 'stacks-with' },
+  { source: 'searchevo', target: 'harness-adapter', type: 'alternative-to' },
+  { source: 'searchevo', target: 'tool-calling', type: 'stacks-with' },
+  { source: 'searchevo', target: 'a-rsi', type: 'stacks-with' },
+
+  { source: 'code-as-pixels', target: 'diffusion', type: 'stacks-with' },
+  { source: 'code-as-pixels', target: 'flow-matching', type: 'stacks-with' },
+  { source: 'code-as-pixels', target: 'react-agent', type: 'stacks-with' },
+  { source: 'code-as-pixels', target: 'dit', type: 'stacks-with' },
+
 ]
 
 
