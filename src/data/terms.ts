@@ -1237,6 +1237,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'single-forward-self-speculative-decoding',
+    en: 'Single-Forward Self-Speculative Decoding (ZAYA1.5-8B-Diffusion)',
+    zh: '单次前向自推测解码（ZAYA1.5-8B-Diffusion）',
+    category: '推理与效率',
+    explanation:
+      '单次前向自推测解码（Single-Forward Self-Speculative Decoding，Zyphra 与 Inferact，vLLM 博客 2026-12-10；模型 ZAYA1.5-8B-Diffusion 于 2026-12-10 发布）：推测解码通常把「草稿」和「验证」拆开，要么另配一个小草稿模型（如 DFlash），要么另跑草稿头，草稿本身要占用额外的前向。Zyphra 发布的 ZAYA1.5-8B-Diffusion 是一个自推测扩散语言模型：8.8B 总参、1.3B 激活的 MoE（40 层，每层 16 个专家、每 token 激活 1 个），沿用 ZAYA1-8B 的架构与预训练检查点，之后再训练它用掩码扩散起草 token。解码时，同一套权重既用掩码扩散起草，又按自回归方式验证。每个解码步，每个请求向批次加入 24 行：8 行因果「验证行」，即最新已提交的锚点 token 加上一步的 7 个草稿；以及 16 行双向「掩码行」，构成预草稿画布。掩码行只看已验证的 token 和彼此，刻意不看本步尚未判定的草稿，这样无论验证结果如何，它们的预测都成立。验证按顺序接受草稿，并在最后一个被接受的草稿之后采样一个新 token：若有草稿被拒，它就是纠正 token；若全部通过，它就是奖励 token。由于掩码行是在不知道会接受几个草稿之前算好的，16 行覆盖了所有结果，紧跟新 token 之后的 7 行成为下一组草稿，其余丢弃。一步掩码扩散对各位置独立采样，相邻草稿可能各自合理、合在一起却不合理；为此加入一个受 DSpark 启发的小型马尔可夫草稿头，采样时按前一个 token 给每行 logits 加上秩为 256 的偏置，逐个串行采样 7 个草稿，无需再跑一遍模型。草稿经分块验证与模型自身的 LM 头对照，因此无论贪心还是采样，输出都严格服从模型原本的分布。单次前向模式平均每次前向接受 3.2 个 token；较慢的双次前向模式每步接受 5.4 个，但每次前向只合 2.7 个，自回归解码为 1 个。vLLM 在单张 GB300 上测得，单请求吞吐为自回归解码的 2.2 倍，128 并发时为 1.7 倍；GB200 上分别为 2.1 倍和 1.6 倍。在 649 个多步企业任务组成的 EnterpriseOps-Gym 上，单次前向解码在同样的 GB200 上以相同分数快 3.1 倍完成评测。并发越高，GPU 越忙，留给草稿的空闲算力越少，加速也就越小。Zyphra 自报 SWE-bench Verified 为 61.1%，16 项评测平均 49.5%，与 32B 的 Nemotron 3.5 Lightning 持平；但 SWE-bench Pro v2 为 58.3%，低于 Laguna XS 2.1 的 77.4%。权重以 Apache 2.0 开源，vLLM 通过推测配置参数把方法设为 single_forward 开启。',
+    whyItMatters:
+      '小模型做智能体时，解码常受限于读取权重和 KV，GPU 算力有富余，但单独的草稿模型或草稿头又带来额外的显存、调参和前向开销。把扩散画布和因果验证行放进同一次前向，并让画布覆盖所有验证结果，是 2026 让同一套权重在一次前向里同时完成验证与起草、且保持输出分布不变的一条高信号路线，也说明扩散式解码正在进入生产推理栈。',
+    yearHint: '2026',
+  },
+
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -1605,6 +1618,19 @@ export const terms: Term[] = [
       '搜索智能体的失败常常出在检索、记忆和循环控制这些壳层环节，而不只在权重。把评估层锁住、把可改的执行层按因果顺序排好，再依据与评委无关的信号每次只改一层，是 2026 让壳层递归自改进在开放网络搜索上可验证、可迁移的一条高信号做法。',
     yearHint: '2026',
   },
+
+  {
+    id: 'activation-context',
+    en: 'Activation Context / Programmable Latent Context',
+    zh: '激活上下文（Activation Context）',
+    category: 'Agent与工具',
+    explanation:
+      'Activation Context（激活上下文，AC；Amadou Latyr Ngom、Tim Kraska，MIT CSAIL，arXiv 2612.15697，2026-12）：智能体壳层只能通过文本 token，或某些模型的多模态 token，与模型通信。现有的壳层与模型协同设计基本是后训练的延伸，这条通道保持不变，壳层只能把所有信息压平成原生 token，并在关键处截断：长轨迹被压缩成摘要，子智能体只返回最终答案，检索只展示少数候选。论文提出在架构层面做协同设计：壳层动态地「编程」专门的子模型，把任意信息转换成激活上下文，即以潜变量形式写入模型。写入有三种模式。输入嵌入：替换该部分各行的 token 嵌入，其上各层的表示都由它们推导。隐藏残差：在此基础上，再向少数选定层的隐藏状态加上残差。全层 KV：编码器直接给出每一层的键和值，读取模型无需对这些行做预填充。接口上，补全 API 新增一种内容片段类型 activation_context，指定一个 AC 编码器及其输入，输入可以是消息列表、一组文档或子智能体的轨迹；也可以引用事先训练好的无编码器 AC，用于跨任务复用的文档。AC 占 m 行，m 由输入 token 数乘以压缩率决定。实验中的 AC 编码器是带 LoRA 的预训练语言模型，读取输入和若干摘要位置；全层 KV 模式下，编码器是读取模型的副本，换用另一个 LoRA。读取模型本身保持冻结，可选地加一个 LoRA 来更好地解读写入的向量；训练目标是目标文本的交叉熵，或与参考上下文下读取模型分布之间的 KL 蒸馏。四项负载的结果如下。检索问答中，准确率持平或超过文本方式，token 数少 9 到 19 倍。LongHealth 语料压缩中，用少 10 倍的 token 达到完整文本语料 79.5% 的准确率，继续训练后达到 81.5%；同样大小的 Cartridges 只有 69%，且训练 token 多约 100 倍。恢复被压缩的智能体轨迹时，保留了完整上下文的信息，在最难的任务上续写所需的 token 反而更少，压缩速度比文本摘要快 5.6 倍。多智能体综合中，主智能体能读取子智能体的完整轨迹，在 DeepMath-103K 中只有部分子智能体答对的题目上，挑出正确运行的比例为 86.6%，文本式综合为 76.5% 到 77.2%。限制在于：全层 KV 要求读取模型是纯注意力模型，Qwen3.5 这类还带循环层的混合模型无法直接写入；各层行数不等的 KV 表示更好，但更难接入假定每层位置数相同的推理引擎。',
+    whyItMatters:
+      '长程、多智能体壳层的信息损失，很多来自壳层与模型之间只能走文本通道。把轨迹、语料和子智能体过程编码成潜变量，写入嵌入、残差或 KV，是 2026 在不改冻结模型的情况下，让壳层绕开上下文窗口限制、把原本被摘要或丢弃的信息交给模型的一条高信号路线。',
+    yearHint: '2026',
+  },
+
 
   // ── 多模态 ────────────────────────────────────────────
   {
@@ -2164,6 +2190,19 @@ export const terms: Term[] = [
       '让模型改进自己运行的内核，速度可以跨代叠加，但一次静默的数值错误会写进后续所有版本。把独立的算子级验证放在晋升之前，是 2026 把递归自改进从任务、壳层与记忆推进到执行基础设施、同时避免「越改越快却越改越错」的一条高信号路径。',
     yearHint: '2026',
   },
+
+  {
+    id: 'picovm',
+    en: 'picoVM / Picobox',
+    zh: '微虚拟机（picoVM / Picobox）',
+    category: '基础设施与部署',
+    explanation:
+      'picoVM（Shawn Wanxiang Zhong、Junxuan Liao、Xiangpeng Hao、Andrea C. Arpaci-Dusseau、Remzi H. Arpaci-Dusseau，威斯康星大学麦迪逊分校，arXiv 2612.16603，2026-12）：AI 智能体越来越多地在隔离、短暂的 Linux 环境里运行不受信任的命令，这类环境需要轻量、可分支、可复现。现有方案的状态又重又分散，分支代价高；执行又不确定，过去的状态难以复现。picoVM 把这些环境当作确定性状态机来运行，围绕三条原则协同设计客户机内核与虚拟机监视器（VMM）。其一是无设备接口：用超级调用（hypercall）取代虚拟硬件，把所有外部事件汇入一个狭窄的边界。其二是自包含状态：所有状态都放在客户机内存里，分支时无需序列化。其三是确定性执行：状态只取决于外部事件，因此一份紧凑的外部事件日志就能重建任意过去的状态。作者据此实现了 Picobox，一个能直接运行未经修改的 Linux 容器镜像的 picoVM。主机协调的内存管理让主机负责清零和回收内存，环境启动快、占用小；直接访问的容器文件系统在多个环境之间共享镜像，并从内存提供文件；主机 fork 以写时复制方式共享未修改的页，从而分支环境。内核与 VMM 合计 8.5 千行代码。Picobox 能运行六个智能体基准共 1,067 个任务中 98.7% 任务的参考解，并能完全一致地重放。与跑在 Firecracker 上的 Kata Containers 相比，冷启动只需 1.58 毫秒，任务运行快 1.34 倍，空闲环境的容纳数量多 178 倍，分支最快可达 314 倍。Picobox 已开源。',
+    whyItMatters:
+      '智能体的强化学习 rollout、树搜索和失败回溯，都需要大量能快速启动、分叉并精确重放的隔离环境。把客户机内核和 VMM 一起改造成确定性状态机，是 2026 让智能体执行环境在毫秒级启动、低成本分支并可复现重放的一条高信号系统路线。',
+    yearHint: '2026',
+  },
+
 ]
 
 export const edges: Edge[] = [
@@ -2962,6 +3001,23 @@ export const edges: Edge[] = [
   { source: 'code-as-pixels', target: 'flow-matching', type: 'stacks-with' },
   { source: 'code-as-pixels', target: 'react-agent', type: 'stacks-with' },
   { source: 'code-as-pixels', target: 'dit', type: 'stacks-with' },
+
+
+  { source: 'single-forward-self-speculative-decoding', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'single-forward-self-speculative-decoding', target: 'diffusion-lm', type: 'stacks-with' },
+  { source: 'single-forward-self-speculative-decoding', target: 'dfly2', type: 'alternative-to' },
+  { source: 'single-forward-self-speculative-decoding', target: 'vllm', type: 'stacks-with' },
+  { source: 'single-forward-self-speculative-decoding', target: 'moe', type: 'stacks-with' },
+
+  { source: 'activation-context', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'activation-context', target: 'coca-cola', type: 'alternative-to' },
+  { source: 'activation-context', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'activation-context', target: 'long-context', type: 'stacks-with' },
+  { source: 'activation-context', target: 'multi-agent', type: 'stacks-with' },
+
+  { source: 'picovm', target: 'computer-use', type: 'stacks-with' },
+  { source: 'picovm', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'picovm', target: 'evolving-infra', type: 'stacks-with' },
 
 ]
 
