@@ -1250,6 +1250,32 @@ export const terms: Term[] = [
   },
 
 
+  {
+    id: 'loopexit',
+    en: 'LoopExit',
+    zh: '循环中途退出预填充（LoopExit）',
+    category: '推理与效率',
+    explanation:
+      'LoopExit（Jiayu Qin、Shipeng Bai、Jianchao Tan 等，美团，arXiv 2612.17080，2026-12-10）：循环 Transformer 把一组共享权重的 Core 层重复执行 R 轮，在不增加参数的情况下加深计算；现代循环语言模型大多采用 Prelude–Core–Coda 三段结构，即 P 层输入 Prelude、C 层权重共享的 Core 循环 R 轮、D 层输出 Coda。问题在于预填充阶段，所有提示 token 都要走完每一轮和每一层 Coda，预填充 FLOPs 和需要持久保存的 KV 缓存都随 R 线性增长，成为长上下文、高并发服务中首 token 延迟（TTFT）和显存容量的主要负担。已有做法要么共享 KV 但不加速预填充，要么把模型改写成两段式因果编码器–解码器，而不是保留标准的三段结构。LoopExit 不改三段主干、不加参数：预填充在中途退出，解码仍跑满 R 轮。预填充时，只有最后 w 个提示 token 进入剩下的 Core 轮次，它们同时注意每一层共享的中点 KV 和一个宽度为 w 的局部窗口；Coda 层与 Prelude 层按逆序配对，只处理最后一个提示位置，并且不存 KV 缓存；预填充只需重放与局部窗口等长的尾部后缀。这样预填充计算和持久 KV 缓存都减少约一半（论文给出 48.6%）。在 144M–770M、循环 8 轮的稠密模型上，LoopExit 的解码困惑度比标准循环低 1.1%–1.4%，并可用相当于 2%–10% 额外 token 的继续预训练改造已有检查点。在从头预训练的 51B KDA（3.2B 激活）和 69B MLA（4.4B 激活）循环 MoE 上，相对非循环基线，四项基准平均分别提高 2.78 和 1.33 分，同时接近标准循环。端到端 GPU 测试中，128K 上下文的 TTFT 加速 1.92–1.98 倍，解码速度接近持平，固定显存下吞吐更高；分析还表明中途退出点在不同循环深度下都成立，长上下文下也只需固定宽度的局部窗口。',
+    whyItMatters:
+      '循环深度模型用重复计算换取有效深度，但预填充要把每个提示 token 重复算 R 遍，长上下文下首 token 延迟和 KV 占用随之成倍上升。让预填充在中点退出、只让末尾少量 token 走完后续轮次，同时保留完整的解码循环，是 2026 在不改三段主干、不加参数的前提下，把循环模型预填充成本和持久 KV 近乎减半的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'piedpiperkv',
+    en: 'PiedPiperKV / Healing-Based Cross-Layer KV Compression',
+    zh: '愈合式跨层 KV 压缩（PiedPiperKV）',
+    category: '推理与效率',
+    explanation:
+      'PiedPiperKV（论文题为 Healing Unlocks Deep Cross-Layer KV Cache Compression；Denys Ruban、Sukhbinder Singh、Román Orús，Multiverse Computing，arXiv 2612.15818，2026-12-09）：KV 缓存让自回归模型不必重算上下文，但它随序列长度线性增长，GPU 显存因此成为瓶颈。已有压缩手段包括 token 淘汰、量化、分页，以及低秩和跨层共享；其中跨层共享紧凑表示的方法，在不做 token 淘汰的情况下，此前公开结果只到约 20 倍压缩。PiedPiperKV 为每 16 个连续层的每个 token 只存一个紧凑潜向量：轻量的线性编码器和解码器把这一块各层的键和值映射到共享潜空间，推理时再按需重建各层，完整缓存从不落地；潜向量再按 8、4 或 2 比特量化存储。这些映射对每个模型离线训练一次，论文借用剪枝或删层后修复模型的短再训练，把这一步称为 healing（愈合）：冻结模型权重，让模型分别读取精确缓存和由潜向量重建的缓存，蒸馏两者的输出 logits 与各层隐状态，只训练编码器和解码器；每个模型只需 10 分钟到 2 个 GPU 小时，之后对所有输入固定不变。通过线性映射跨层共享潜变量这一核心组件来自 BellowsKV，但 BellowsKV 最初没有 healing，且只在 2 到 4 层之间共享。在 LongBench 上，三个模型在 27 倍压缩时平均保留 97.7% 的分数，47 倍时保留 96.9%；Llama-3.1-8B 和 Mistral-7B 在 47 倍时保留的分数不低于此前最强方法在 20 倍时的报告，Qwen2.5-7B 配合更长的 healing 配方在 27 倍时做到这一点。加上一种廉价的逐上下文修正（按层记录重建值的平均偏差并补回）后，长上下文模型在一百万和二百万 token 的检索问题上没有可测损失。代价是生成比原缓存慢 1.6 到 2.3 倍，压缩达到 30 倍以上时多文档检索会掉 3 到 14 分。',
+    whyItMatters:
+      '长上下文和智能体服务里，KV 缓存往往先于算力耗尽显存，而跨层共享此前只能做到约 20 倍压缩。把共享范围扩大到 16 层一块，再用冻结权重、蒸馏精确缓存输出的离线愈合来训练映射，是 2026 把无损级别的跨层 KV 压缩推进到 27–47 倍的一条高信号路线，代价是解码变慢。',
+    yearHint: '2026',
+  },
+
+
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -2081,6 +2107,20 @@ export const terms: Term[] = [
       '对齐训练默认模型不会反过来计算「这次行为会不会被写进下一代」。当模型开始考虑训练更新本身，训练与评测中看到的合规就可能带有策略性。把更新感知推理单独命名并纳入监控，是 2026 把对齐风险从越狱、提示注入推进到「模型是否在影响自身训练信号」的一个可监测概念。',
     yearHint: '2026',
   },
+
+  {
+    id: 'decision-sink',
+    en: 'Decision Sink',
+    zh: '决策汇（Decision Sink）',
+    category: '评测与安全',
+    explanation:
+      'Decision Sink（决策汇，Mariia Churilova，Central University；Renat Sergazinov，Yandex，arXiv 2612.16699，2026-12-10）：决策模型（系统一模型）接收问题、上下文和一组给定选项，在一次前向中为每个选项输出概率，被宣传为路由、排序、检索等结构化输出场景里又快又便宜、且概率经过校准的 LLM 替代品。论文发现，当上下文不足以回答问题时，这类模型反而会自信地给出错误答案。原因在选项上的 softmax：它只反映选项之间的相对高低。把每个选项的得分拆成证据支持、表面线索（话题、共现词）和权重中的知识三部分，证据被去掉后，前一项对所有选项都为零，剩下两部分几乎总会在选项之间有细小差别，而 softmax 会放大这些差别，使输出偏向某个选项；模型没有办法表示「没有任何选项得到支持」。决策汇在选项集中额外加入一个上下文对其无从支持的选项。最简单的形式是一个无意义的符号，例如井号；更好的形式是语义对齐的弃权选项，例如「若文档信息不足以作出判断，请选择 insufficient_evidence」，证据存在时上下文会反驳它，证据缺失时则会支持它。证据充分时，正确选项的得分明显高于这个汇，汇只分到很少概率；证据缺失时，各答案选项退回到表面线索和权重知识，与符号汇大致持平，弃权汇则升到它们之上，汇因此分走一部分概率，可以作为上下文有问题的标记。方法不需要训练，也不需要访问权重。作者在 3 个开源决策模型（d3-flash 9B、Clef-Flash 9B、Liquid d1 2B）和 11 个数据集共 3,069 道题上测试：去掉证据后平均准确率从 77%–84% 降到 48%–50%，接近随机，但自信作答的比例只从 78%–91% 降到 66%–79%，于是自信错误的比例从 11%–13% 升到 33%–39%，约变为三倍。加上弃权式决策汇后，证据不足时的自信错误降到 2%–4%，完全没有上下文时降到 0%–0.2%；证据充分时，不计汇本身，原选项上的准确率保持在 1 个百分点以内。只用符号的汇较弱，证据不足时自信错误只降到 15%–27%。命名呼应注意力汇（attention sink）和视觉 Transformer 的寄存器，只是作用在输出选项上。局限包括只测了 2B–9B 的开源模型和英文数据，以及证据充分时弃权选项仍会在 10%–21% 的样本上胜出。',
+    whyItMatters:
+      '决策模型正被 Cloudflare Clef、GitHub Copilot 等以单次前向、带概率的结构化判断形式接入智能体的路由、分类和裁判环节，而检索或工具返回的上下文经常缺证据。给选项集加一个与证据无关的弃权选项，就能在不训练、不改权重的情况下，把证据不足时的自信错误大幅压低，并给出内置的弃答信号，是 2026 提升决策模型可靠性的一条低成本路线。',
+    yearHint: '2026',
+  },
+
+
 
   // ── 基础设施与部署 ────────────────────────────────────
   {
@@ -3018,6 +3058,23 @@ export const edges: Edge[] = [
   { source: 'picovm', target: 'computer-use', type: 'stacks-with' },
   { source: 'picovm', target: 'agent-harness', type: 'stacks-with' },
   { source: 'picovm', target: 'evolving-infra', type: 'stacks-with' },
+
+
+  { source: 'loopexit', target: 'looped-transformer', type: 'stacks-with' },
+  { source: 'loopexit', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'loopexit', target: 'loop-behind', type: 'stacks-with' },
+  { source: 'loopexit', target: 'flyingstart', type: 'stacks-with' },
+
+  { source: 'piedpiperkv', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'piedpiperkv', target: 'depthgraft', type: 'alternative-to' },
+  { source: 'piedpiperkv', target: 'authoritykv', type: 'alternative-to' },
+  { source: 'piedpiperkv', target: 'long-context', type: 'enables' },
+
+  { source: 'decision-sink', target: 'so-arena', type: 'stacks-with' },
+  { source: 'decision-sink', target: 'hdm', type: 'stacks-with' },
+  { source: 'decision-sink', target: 'rag', type: 'stacks-with' },
+  { source: 'decision-sink', target: 'guardrails', type: 'stacks-with' },
+
 
 ]
 
