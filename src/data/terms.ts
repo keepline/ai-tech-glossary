@@ -421,6 +421,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+  {
+    id: 'bca',
+    en: 'BCA / Bidirectional Causal Attention',
+    zh: '双向因果注意力（BCA）',
+    category: '模型架构',
+    explanation:
+      'BCA（Bidirectional Causal Attention，双向因果注意力；Bailin Wang、Chong Wang，Meta MRS Research，arXiv 2612.22625，2026-12-14）：双向注意力让每个 token 看到整段序列，适合表征学习；因果注意力只看左侧上下文，因而每个键和值只需从左上下文计算一次，训练时各查询共享，解码时从冻结的 KV 缓存读取。作者指出，两者的分野在于这种复用，而不在因果性本身：因果性只约束当前步的查询，并不约束它所读取的缓存，因此较早的缓存键可以吸收它的右侧上下文，即在它之后、直到当前查询为止已观察到的 token。作者把生成过程中利用这一点的能力称为双向解码。已有做法要么不具备这种能力（编码器–解码器、prefix-LM、fill-in-the-middle 只在固定输入上双向，生成的 token 不在其中；XLNet 置换顺序但每个表示仍只算一次；掩码扩散语言模型放弃从左到右生成与 KV 缓存），要么只能在每一步重新编码前缀（编码器式下一词预测需要对每个生成 token 在前缀上重算双向注意力；sleep 只定期用额外双向 pass 细化最近一个窗口的缓存）。BCA 用自更新缓存原生实现双向解码：每个键用分段线性注意力（segmental linear attention）查询它之后直到当前查询的 token，把读出的右侧上下文项加到它的左上下文键上；由于线性性，每个分段状态可由两个共享前缀状态相减得到，一次因果扫描即可服务所有键。关键是注意力折叠（attention folding），把每个键的右侧上下文对注意力分数的贡献改写为查询特征与键特征的点积，于是 BCA 就是标准注意力加上少量额外维度，查询通过这些维度按右侧上下文匹配较早的键；右侧上下文的值为零时，它精确退化为全注意力。因此训练是一次扫描加一次注意力 pass，解码时缓存保持只追加，每个 token 一次前向：每个键只存一次，但它呈现给查询的键会不断吸收右侧上下文。作者在每四层一个全局层的局部–全局骨干上，把 BCA 同时用于全局层和滑窗层（后者称为 SW-BCA）。在基于 Marin 配方的 Delphi 计算最优稠密阶梯（3e18 到 1e21 FLOPs）上，全注意力需要多 15%–26% 的计算才能达到 BCA 的损失，计算效率为 1.15–1.26 倍；BCA 还显著提升 RULER 上最高 128K 上下文的表现。作者另设计了反向大海捞针任务，把值写在键之前，考察反向归纳：标准因果注意力在这种格式上不如常规的先键后值格式准确，BCA + SW-BCA 在各长度上都最准确。配合专用核，BCA 在 4K 与 128K 上下文的训练步时与同一骨干上的标准注意力相当，但峰值显存更高。',
+    whyItMatters:
+      '因果模型为了复用 KV 缓存，让较早的 token 永远看不到后来出现的内容；过去要让缓存中的键吸收右侧上下文，只能每步重编码前缀。把右侧上下文折叠进标准注意力的额外维度、同时保持只追加缓存，是 2026 让自回归模型在不放弃缓存解码的前提下获得双向上下文化、并以更少计算达到同等损失的一条高信号架构路线。',
+    yearHint: '2026',
+  },
+
+
   // ── 训练与对齐 ────────────────────────────────────────
   {
     id: 'sft',
@@ -1274,6 +1287,31 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+
+  {
+    id: 'portal',
+    en: 'PORTAL / Token-Level Visibility Control for Prefix Caching',
+    zh: '令牌级可见性控制前缀缓存（PORTAL）',
+    category: '基础设施与部署',
+    explanation:
+      'PORTAL（论文题为 Just Redefine the Portal；Ruoling Qi、Yirui Liu、Xuaner Wu、Zimo Zhang、Yuxin Jin、Jiawei Shao、Yin Chen，上海交通大学与中国电信人工智能研究院 TeleAI，arXiv 2612.19499，2026-12-11，12-15 公布）：多轮 LLM 智能体既靠上下文管理保持提示简洁，也靠前缀缓存复用 KV 缓存。但修改历史提示会打断前缀匹配并触发重算，于是壳层（harness）被迫采用感知前缀的启发式：例如推迟到长度阈值才一次性裁剪（Anthropic 的 clear_at_least、OpenHands、Gemini CLI），或只编辑新追加的输出（Headroom）。这带来两个代价：过时或无关内容留在提示里，干扰注意力并降低推理质量；推理引擎还要存储并关注更长的 KV 缓存。作者的出发点是重新定义智能体壳层与推理系统之间的门户，即服务接口。PORTAL 引入一个无状态的令牌级可见性控制原语：壳层发送未改动的提示，外加一串逐 token 的二进制可见性序列和一个开关指示；引擎按未改动的提示匹配前缀以保留 KV 复用，再只在可见 token 上做可见性掩码的稀疏注意力。上下文管理器只需切换可见性位而不改提示文本，例如在同一条工具输出里保留关键诊断、隐藏冗长日志。由于复用的后缀 KV 保留原有表示和位置，而不是掩码后重算，可见性控制是一种不同于文本裁剪的原语，而非其逐位等价物。系统层面，PORTAL 与共享的双色基数树协同设计，使其能与裁剪、恢复、压缩等会修改提示的原语共存，而不会出现静默缓存污染：若朴素地按前缀匹配，后一轮的裁剪请求可能误用在前一轮隐藏了某段内容时算出的后缀 KV。它还引入按 KV 池划分作用域的 view_req_to_token 表，使分页 KV 存储和令牌级可见性掩码注意力能兼容 FlashAttention-3 与 CUDA Graph 执行，无需复制 KV、定制核，也不拖慢解码；并把 GPU 显存中的 KV 淘汰与基数树节点删除解耦，使显存占用主要随可见上下文而非完整历史增长，同时不切断前缀路径。在 SGLang 中沿用既有上下文策略、在四个模型和真实多轮服务轨迹上评测：PORTAL 维持约 98% 的缓存命中率，任务通过率相当或更高；未缓存预填充 token 在 SWE-bench Verified 上减少 63.3%–86.0%，在 τ2-bench 和 AppWorld 上减少为原来的 1/1.71–1/3.45；在线服务相对重新预填充端到端加速 1.60–2.45 倍，相对 AKV 为 1.62–18.12 倍，单请求解码 TPOT 开销低于 0.6%。',
+    whyItMatters:
+      '智能体上下文管理长期被前缀缓存牵制：想删掉无关历史，就得付出重算代价。把「删改文本」换成「标记可见性」，让壳层按语义取舍上下文、引擎照常复用缓存，是 2026 解开智能体上下文编辑与 KV 复用之间冲突的一条高信号服务接口路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'eidolon',
+    en: 'Eidolon / Speculative Action Execution for OS Agents',
+    zh: '操作系统智能体推测动作执行（Eidolon）',
+    category: '基础设施与部署',
+    explanation:
+      'Eidolon（Zerui Wang、Qinghao Hu、Hanjing Wang、Haoran Xu、Xingcheng Zhang、Dahua Lin、Rong Chen 等，上海交通大学、MIT、上海人工智能实验室等，arXiv 2612.21689，2026-12-14）：操作系统智能体（即计算机操作智能体）通过视觉语言模型驱动桌面应用，每一步策略处理最近若干截图，生成数百到数千个思考 token，再输出 click(x,y) 这类结构化动作；桌面执行动作并在等待界面稳定后返回下一张截图。在 40 个 OSWorld 任务、五个开源权重 VLM 上，完成一个任务平均需 1.7–3.1 分钟，每步 5.8–7.6 秒，其中策略生成 3.0–4.8 秒且以思考 token 为主，桌面执行约 2.8 秒、占 37%–49%。推理优化只加速策略生成，跨任务交错只提高吞吐，单步内部策略生成与桌面执行仍严格串行。作者的观察是：尽管思考 token 占主导，下一步 GUI 动作往往在思考完成前就能由当前截图和历史确定。Eidolon 据此把推测动作执行与策略思考重叠，由两部分协同设计。其一是 DraftCore：在冻结的策略权重上挂接激活式 LoRA（aLoRA）草稿器，适配器只从 <spec_action> 标记起生效，因此之前的前缀 KV 与策略完全一致，可原地共享；草稿请求与策略请求在同一次前向中批处理，草稿开销很小。该草稿器在未见任务上准确率 61.5%，重复任务池上 81.0%。其二是 MirrorDesk：未经验证的 GUI 动作会原地修改桌面状态、无法直接回滚，MirrorDesk 引入操作系统原语 dfork（桌面 fork），在同一个客户机内核中通过写时复制只复制桌面进程及其相关状态，并用按分支的命名空间、共享内存和文件版本隔离推测执行的影响；它提供 dfork、execute、promote、discard 四个原语，并在 gVisor 的用户态客户机内核中实现。流程是：策略仍在生成思考 token 时，草稿器提前给出候选动作，MirrorDesk 从源桌面分叉出隔离的桌面分支执行它；策略给出动作后，动作匹配器按 EAGLE 的方式做无损接受，贪心解码下对解析后的动作精确匹配，随机解码下做推测采样，从而保持策略分布。命中时原地提升匹配分支为新的源桌面，异步丢弃兄弟分支，并用该分支截图进入下一步；未命中时丢弃推测分支，在源桌面上直接执行策略动作。在 SGLang 与 gVisor 上、三种稠密和 MoE 策略的 OSWorld 评测中，Eidolon 在 Qwen3.8-27B、Qwen3.5-122B 和 DeepSeek-V4 Flash 上的平均单步加速分别为 1.28、1.24 和 1.23 倍，Writer 领域最高 1.44 倍，达到零开销重叠理论上界的 89%–93%，任务成功率与 SGLang 持平；Qwen3.5-122B 的中位单步延迟从 5.16 秒降到 3.71 秒。MirrorDesk 分叉桌面只需 62 毫秒，比已有沙箱克隆快 8.8–48.2 倍。',
+    whyItMatters:
+      '计算机操作智能体的延迟有相当一部分花在桌面执行和界面稳定等待上，而这与模型思考是串行的。用共享权重与前缀 KV 的草稿器提前猜出动作，再用桌面级写时复制分叉隔离推测执行，是 2026 把投机执行从 token 扩展到 GUI 动作、在不改变策略分布的前提下压缩单步延迟的一条高信号系统路线。',
+    yearHint: '2026',
+  },
 
 
   // ── RAG与记忆 ─────────────────────────────────────────
@@ -3130,6 +3168,24 @@ export const edges: Edge[] = [
   { source: 'toast', target: 'prismguard', type: 'alternative-to' },
   { source: 'toast', target: 'guardrails', type: 'stacks-with' },
   { source: 'toast', target: 'tool-calling', type: 'stacks-with' },
+
+
+  { source: 'bca', target: 'transformer', type: 'evolved-from' },
+  { source: 'bca', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'bca', target: 'diffusion-lm', type: 'alternative-to' },
+  { source: 'bca', target: 'long-context', type: 'stacks-with' },
+
+  { source: 'portal', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'portal', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'portal', target: 'paged-attention', type: 'stacks-with' },
+  { source: 'portal', target: 'flash-attention', type: 'stacks-with' },
+  { source: 'portal', target: 'inference-engine', type: 'part-of' },
+
+  { source: 'eidolon', target: 'computer-use', type: 'stacks-with' },
+  { source: 'eidolon', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'eidolon', target: 'lora', type: 'stacks-with' },
+  { source: 'eidolon', target: 'picovm', type: 'stacks-with' },
+  { source: 'eidolon', target: 'toolvisor', type: 'stacks-with' },
 
 ]
 
