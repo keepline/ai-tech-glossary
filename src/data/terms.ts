@@ -434,6 +434,19 @@ export const terms: Term[] = [
   },
 
 
+  {
+    id: 'dlsp',
+    en: 'DLSP / Deep Latent State Propagation',
+    zh: '深度潜在状态传播（DLSP）',
+    category: '模型架构',
+    explanation:
+      'DLSP（Deep Latent State Propagation，深度潜在状态传播；Tobias Kerner，arXiv 2612.23076，2026-12-13）：标准自回归 Transformer 中，每个新 token 只以一个词嵌入进入网络，过去的上下文只能通过因果自注意力间接取得；线性 RNN 与状态空间模型虽然在 token 之间横向传递状态，但每一层只读上一时刻本层的状态，看不到更深层随后算出的表示；循环深度 Transformer 则在每个位置沿深度纵向循环，并不在 token 之间传递专门的连续状态。DLSP 把因果 Transformer 分成宽度为 d 的 Prelude、宽度翻倍为 2d 的多层 Core 和宽度为 d 的 Coda：在位置 t，Core 接收 Prelude 输出 x_t 与上一个 token 的潜在状态 s_{t−1} 沿宽度拼接成的 [x_t; s_{t−1}]，再把 2d 维输出拆成交给 Coda 做下一词预测的 y_t 和传给下一个 token 的状态 s_t。状态交接放在 Prelude 之后、Coda 之前，使携带的向量留在模型的潜在工作区，而不靠近原始词嵌入或最终 logits；翻倍的宽度让携带状态在未经改动的标准注意力与 MLP 层里拥有专用通道，无需相加混合或手工设计 RNN 门控，每个 Core 层每个 token 只运行一次。训练难点在于这种深层 token 间递归：朴素的随时间反向传播（BPTT）会串行化前向与反向，激活显存随序列长度线性增长，而已有的 token 递归 Transformer 多用少量 Jacobi 迭代、交错展开或教师强制状态监督来近似训练时的前向轨迹。DLSP 先在无梯度下按顺序记录真实的状态轨迹，再用截断为 W 项的 Neumann 反向求解器并行计算参数梯度（Neumann-4），并另建 T=2048 的批量精确全文档 Reverse-BPTT 求解器作参照。在 20B token 训练的 35M 与 125M 模型上，与参数量和每 token 前向 FLOPs 完全相同的无状态对照相比，携带潜在状态使留出集预训练困惑度下降 10.5%–12.4%，收益延续到指令微调，125M 零样本准确率最多提升 1.28 个百分点，且每个 token 的解码计算不变；代价是提示预填充和每步训练更慢。初始恒定学习率预训练阶段，更高的 token 效率抵消了求解器开销，达到对照的 Stage-0 损失所需训练 FLOPs 少 13%。Neumann-4 的验证损失与精确 Reverse-BPTT 相当，但每个全上下文训练步快 2 倍以上，峰值显存不到一半；推理时单 token 解码速度与无状态模型相同，免重训的并行 Picard 迭代可把单提示预填充加速最多 20 倍。作者还讨论了在离散文本流之外跨 token 携带连续潜在状态给对齐监控带来的风险。',
+    whyItMatters:
+      '因果 Transformer 只能靠注意力从 KV 缓存里间接重建紧邻上文，早期层也读不到上一个 token 在深层已经算出的表示。把上一 token 靠近输出处的连续状态直接交给下一 token 靠近输入处，并用忠实前向加并行 Neumann 反向求解器训练，是 2026 在不增加解码计算的前提下给自回归模型加上深层横向递归、并降低预训练困惑度的一条架构路线，同时也把「文本之外的连续状态通道」变成对齐监控需要关注的对象。',
+    yearHint: '2026',
+  },
+
+
   // ── 训练与对齐 ────────────────────────────────────────
   {
     id: 'sft',
@@ -1310,6 +1323,31 @@ export const terms: Term[] = [
       'Eidolon（Zerui Wang、Qinghao Hu、Hanjing Wang、Haoran Xu、Xingcheng Zhang、Dahua Lin、Rong Chen 等，上海交通大学、MIT、上海人工智能实验室等，arXiv 2612.21689，2026-12-14）：操作系统智能体（即计算机操作智能体）通过视觉语言模型驱动桌面应用，每一步策略处理最近若干截图，生成数百到数千个思考 token，再输出 click(x,y) 这类结构化动作；桌面执行动作并在等待界面稳定后返回下一张截图。在 40 个 OSWorld 任务、五个开源权重 VLM 上，完成一个任务平均需 1.7–3.1 分钟，每步 5.8–7.6 秒，其中策略生成 3.0–4.8 秒且以思考 token 为主，桌面执行约 2.8 秒、占 37%–49%。推理优化只加速策略生成，跨任务交错只提高吞吐，单步内部策略生成与桌面执行仍严格串行。作者的观察是：尽管思考 token 占主导，下一步 GUI 动作往往在思考完成前就能由当前截图和历史确定。Eidolon 据此把推测动作执行与策略思考重叠，由两部分协同设计。其一是 DraftCore：在冻结的策略权重上挂接激活式 LoRA（aLoRA）草稿器，适配器只从 <spec_action> 标记起生效，因此之前的前缀 KV 与策略完全一致，可原地共享；草稿请求与策略请求在同一次前向中批处理，草稿开销很小。该草稿器在未见任务上准确率 61.5%，重复任务池上 81.0%。其二是 MirrorDesk：未经验证的 GUI 动作会原地修改桌面状态、无法直接回滚，MirrorDesk 引入操作系统原语 dfork（桌面 fork），在同一个客户机内核中通过写时复制只复制桌面进程及其相关状态，并用按分支的命名空间、共享内存和文件版本隔离推测执行的影响；它提供 dfork、execute、promote、discard 四个原语，并在 gVisor 的用户态客户机内核中实现。流程是：策略仍在生成思考 token 时，草稿器提前给出候选动作，MirrorDesk 从源桌面分叉出隔离的桌面分支执行它；策略给出动作后，动作匹配器按 EAGLE 的方式做无损接受，贪心解码下对解析后的动作精确匹配，随机解码下做推测采样，从而保持策略分布。命中时原地提升匹配分支为新的源桌面，异步丢弃兄弟分支，并用该分支截图进入下一步；未命中时丢弃推测分支，在源桌面上直接执行策略动作。在 SGLang 与 gVisor 上、三种稠密和 MoE 策略的 OSWorld 评测中，Eidolon 在 Qwen3.8-27B、Qwen3.5-122B 和 DeepSeek-V4 Flash 上的平均单步加速分别为 1.28、1.24 和 1.23 倍，Writer 领域最高 1.44 倍，达到零开销重叠理论上界的 89%–93%，任务成功率与 SGLang 持平；Qwen3.5-122B 的中位单步延迟从 5.16 秒降到 3.71 秒。MirrorDesk 分叉桌面只需 62 毫秒，比已有沙箱克隆快 8.8–48.2 倍。',
     whyItMatters:
       '计算机操作智能体的延迟有相当一部分花在桌面执行和界面稳定等待上，而这与模型思考是串行的。用共享权重与前缀 KV 的草稿器提前猜出动作，再用桌面级写时复制分叉隔离推测执行，是 2026 把投机执行从 token 扩展到 GUI 动作、在不改变策略分布的前提下压缩单步延迟的一条高信号系统路线。',
+    yearHint: '2026',
+  },
+
+
+  {
+    id: 'solospec',
+    en: 'SoloSpec / LoRA Self-Speculation with a Diffusion Drafter',
+    zh: 'LoRA 自推测扩散草稿（SoloSpec）',
+    category: '推理与效率',
+    explanation:
+      'SoloSpec（NVIDIA，核心贡献者 Pavlo Molchanov、Ali Taghibakhshi、Gongfan Fang、Yonggan Fu、Shih-Yang Liu、Jindong Jiang 等，arXiv 2612.23239，2026-12-14）：小批量自回归解码受内存带宽限制，推测解码用草稿器提出多个 token、由目标模型一次前向并行验证。常见草稿器如 MTP 头、Medusa、EAGLE、DFlash、DSpark 都是额外模块，会给服务栈增加权重和核函数，常常还要单独的 KV 缓存，长提示上的接受率也可能有限。SoloSpec 让冻结的自回归模型充当自己的草稿器：只在注意力投影（混合模型还包括循环层投影）上训练 LoRA，专家、路由器、MLP、嵌入和 LM 头都不变。打开 LoRA 并在草稿块内使用双向注意力时，模型一次前向并行起草一个块，训练目标是复现冻结模型的因果预测；关闭 LoRA 后，同一套权重按因果方式验证这个块，因此提交的 token 严格服从目标模型原有的输出分布。两次前向共享基座权重、前缀 KV 缓存和循环状态：草稿前向把块内的键和值写入随后会被验证前向覆盖的缓存槽位，不需要单独的草稿缓存；混合模型上它也不改动已提交的循环状态。部署时适配器可在运行时施加，或合并进第二份投影副本按前向切换，实际服务的适配器为 92M–402M 参数，比已发布的外部草稿器最多少 19 倍参数。在此基础上，预测携带（prediction carry）把上一块中被拒后缀位置上验证器给出的软分布按已提交 token 数平移，用来初始化下一块草稿，使已有草稿器丢弃的被拒后缀得到复用，接受长度提高 2%–4%；树验证对每个位置的 top-K 候选做最佳优先展开，用祖先掩码一次验证整棵树，接受长度提高 3%–17%；LiteTree 是一个 3.5M–8.7M 参数的可学习 2-gram 树头，按父 token 重新排序草稿候选，在五个目标上把解码速度再提高 2%–11%，128K 智能体提示上提高 5%–12%。训练目标直接最大化期望接受长度，比 TV 损失再提高 3%。由于只有验证必须精确，草稿前向可以采用有损计算：更低精度权重（快 5%–12%）、块内共享专家路由（快 13%–17%）、稀疏注意力（128K 上快 8%–35%）。单次前向变体用专门训练的适配器，在同一次前向里用关闭 LoRA 的行因果验证当前提议、用打开 LoRA 的行重新起草下一块，比两次前向最多快 43%。在稠密、MoE、混合、循环和扩散训练的七个目标模型（最大 35B）和三种 GPU 上，SoloSpec 每次验证接受的 token 数是最快已发布草稿器的 1.3–2.3 倍；批量为一时，最多比自回归解码快 3.7 倍、比 DFlash 快 1.5 倍，并分别比同期自草稿方法 Clover 和 Uno 快 1.29 倍和 1.32 倍。',
+    whyItMatters:
+      '让模型自己起草，此前要么像 TiDAR、Nemotron-Labs-Diffusion 那样依赖扩散式联合预训练，要么额外挂一个草稿模型及其缓存。只训练一个 LoRA，就能把任何现成的自回归模型切换成双向扩散草稿器，再用同一权重做无损因果验证，是 2026 把自推测解码推广到普通预训练模型、同时省掉第二套模型和草稿 KV 缓存的一条高信号推理路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'spillkv',
+    en: 'SpillKV / Four-Tier Recoverable-Forgetting Memory',
+    zh: '四层可恢复遗忘记忆（SpillKV）',
+    category: '推理与效率',
+    explanation:
+      'SpillKV（Yingming Mao、Siyuan Feng，西安交通大学、上海创智学院，arXiv 2612.24831，2026-12-15）：常规 KV 缓存的 GPU 显存随上下文长度 T 线性增长；Jamba、Qwen3.5/3.6 等混合模型虽把大部分层换成固定大小的循环层，剩下的注意力层仍线性增长，4M token 时仅 KV 缓存就需要 Qwen3.5-9B 的 128 GiB 和 Qwen3.6-35B-A3B 的 80 GiB，而 RoPE 与 YaRN 等频率缩放方法在远超预训练长度后会退化。SpillKV 的原则是「信息可恢复时，遗忘是负担得起的」：按功能把记忆分成四层，全部从已预训练的混合模型权重改造而来。GPU 显存上的三层是常数大小：L0 是最近 W=256 个 token 的滑动工作窗口，外加一小段提示汇点，保证系统指令和工具描述不被淘汰；L1 是 GDN 等循环层的固定大小联想状态，压缩更早的上下文；L2 是有界的「牺牲缓存」，逐字保留被选中的重要片段。token 滑出 L0 时按 8 个 token 一页分组，由一个 469–731 KB 的共享页路由器决定哪些页留在 L2；路由器读取进入第 1 块 GQA 层的隐状态，并结合该块 GDN 写入门与衰减的 12 个聚合统计，用 7 页卷积给每页打分，同一张页表统管其上所有 GQA 层。预算 768 个槽位时，标准提示下 L2 可放 63 页（504 个 token）。为避免位置外推失真，SpillKV 把 StreamingLLM 存储未旋转键、再映射到紧凑缓存位置的做法推广到不连续但按时间排序的 L2 页：保留页之间原本相隔上百万 token 也在缓存中相邻，注意力始终只在短的原生相对距离内计算。第四层 L3 把完整输入记录镜像为宿主机上的只读文本文件，每百万 token 约 4–8 MB，比 9B 模型 32 GiB 的完整 KV 小约 4000–8000 倍。查询时模型会看到一条简短的白盒状态说明，包括流长度、文件大小和两个由路由器自身 logits 算出的 L2 饱和度读数，并可在推理过程中用标准 Unix/Python 命令搜索 L3；检索到的片段作为新输入追加进来（L3 → L0 → L1），在 L0 中获得完整注意力，并在正常前向中更新 L1，无需重算此前的 KV。为教会模型判断自己记住了什么、什么已经淡化或溢出，作者用组归一化策略优化训练一个轻量策略 LoRA（秩 16）：GDN 权重、L2 路由器和 MoE 路由专家保持冻结，策略适配器在上下文预填充时关闭、只在预填充后的推理与搜索决策时启用，并在 8K–13K 的短上下文高溢出样本上训练。预填充时每个请求的 GPU 占用为 73.5–76.9 MiB，9B 解码上限下总 GPU 状态不超过 162 MiB，始终对 T 为 O(1)。在 Qwen3.5-9B 与 Qwen3.6-35B-A3B 上，五项基准平均分与原模型相当；9B 在平坦的 GPU 显存下对成对 4M 召回达到边界精确 8/9（严格 5/9），而 16 倍 YaRN 只有 1/9，并能随事实数量在 1 到 10000 之间自适应地在直接作答与查找之间切换；35B-A3B 在 LongMemEval 上相对匹配的滑窗智能体从 20.5 提升到 45.3。',
+    whyItMatters:
+      '长上下文和长程智能体的瓶颈往往是「什么都不能忘」带来的线性 KV 显存。把 GPU 内的记忆限制为常数大小的近窗、循环摘要和精选逐字片段，把完整记录放到廉价的宿主文本里，再训练模型根据自身缓存状态决定直接作答还是回去搜索重读，是 2026 让混合模型以 O(1) GPU 显存处理百万级乃至 4M token 上下文、并保持遗忘可恢复的一条高信号记忆架构路线。',
     yearHint: '2026',
   },
 
@@ -3186,6 +3224,25 @@ export const edges: Edge[] = [
   { source: 'eidolon', target: 'lora', type: 'stacks-with' },
   { source: 'eidolon', target: 'picovm', type: 'stacks-with' },
   { source: 'eidolon', target: 'toolvisor', type: 'stacks-with' },
+
+
+  { source: 'dlsp', target: 'transformer', type: 'evolved-from' },
+  { source: 'dlsp', target: 'mamba', type: 'stacks-with' },
+  { source: 'dlsp', target: 'looped-transformer', type: 'alternative-to' },
+  { source: 'dlsp', target: 'kv-cache', type: 'stacks-with' },
+
+  { source: 'solospec', target: 'speculative-decoding', type: 'evolved-from' },
+  { source: 'solospec', target: 'lora', type: 'stacks-with' },
+  { source: 'solospec', target: 'diffusion-lm', type: 'stacks-with' },
+  { source: 'solospec', target: 'single-forward-self-speculative-decoding', type: 'alternative-to' },
+  { source: 'solospec', target: 'kv-cache', type: 'stacks-with' },
+
+  { source: 'spillkv', target: 'kv-cache', type: 'alternative-to' },
+  { source: 'spillkv', target: 'mamba', type: 'stacks-with' },
+  { source: 'spillkv', target: 'long-context', type: 'enables' },
+  { source: 'spillkv', target: 'refmem', type: 'alternative-to' },
+  { source: 'spillkv', target: 'grepmem', type: 'stacks-with' },
+  { source: 'spillkv', target: 'lora', type: 'stacks-with' },
 
 ]
 
