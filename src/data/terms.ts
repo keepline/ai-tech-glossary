@@ -447,6 +447,20 @@ export const terms: Term[] = [
   },
 
 
+
+  {
+    id: 'implicit-neural-tokenizer',
+    en: 'INT / Implicit Neural Tokenizers',
+    zh: '隐式神经分词器（INT）',
+    category: '模型架构',
+    explanation:
+      'INT（Implicit Neural Tokenizers，隐式神经分词器；Benjamin Minixhofer、Clara Meister、Omer Goldman、Anna Korhonen、Edoardo M. Ponti，arXiv 2612.26601，2026-12-16）：传统大语言模型依赖静态、预训练前固定的子词分词器（subword tokenizer），一旦确定便无法随语言模型端到端更新，容易在字符理解、长上下文、数学、代码或特定领域上产生次优切分；而以往实现端到端可训练分词（如 DTP、H-Net 等潜空间分词方案）往往需要改造主干为专用架构。INT 将神经分词器设计为标准子词分词器的神经替代模块（neural surrogate），与现有子词 LLM 架构完全兼容，可直接作为即插即用的可训练分词器替换原有静态分词器。训练阶段通过强化学习从语言建模损失中端到端优化分词策略，并可叠加压缩奖励（compression reward），以统一的端到端训练替代过去靠手工「分词器迁移」（tokenizer transfer）去调整特定领域效率—能力帕累托前沿的做法。实验表明，对现有语言模型的子词分词器做 INT 适配，可在原分词器不擅长的字符级理解、长上下文、数学与代码任务上带来提升，在保留标准子词 LLM 架构同质性、可扩展性与推理效率的同时，实现从字节到字节的全神经端到端可训练系统。',
+    whyItMatters:
+      '静态子词分词器一直是 LLM 端到端学习里最后一块「不可微硬编码拼图」。INT 证明不必推翻现有 Transformer 主干也能让分词器随模型在线适配，把分词效率与领域能力统一进同一个优化目标。',
+    yearHint: '2026',
+  },
+
+
   // ── 训练与对齐 ────────────────────────────────────────
   {
     id: 'sft',
@@ -1352,6 +1366,20 @@ export const terms: Term[] = [
   },
 
 
+
+  {
+    id: 'online-context-distillation',
+    en: 'OCD / Online Context Distillation',
+    zh: '在线上下文蒸馏（OCD）',
+    category: '推理与效率',
+    explanation:
+      'Online Context Distillation（在线上下文蒸馏；Jesper Derehag，arXiv 2612.26372，2026-12-16）：常规上下文蒸馏需要独立的离线训练流水线来把长文档压缩进 LoRA 等适配器，再额外做生命周期管理与上线部署。OCD 提出在正常推理服务（inference serving）的同时在线学习 LoRA 适配器：初始阶段仍将文档保留在上下文中响应查询；每当请求到达时，在注意力计算中掩蔽（mask）这些文档 token，并以块级残差（block-wise residual）作为岭回归（ridge regression）的目标，通过融合算子（fused kernel）在单次前向传播内同步完成带文档的正常推理与适配器直更新，从而几乎不需要额外训练基础设施，并把显存与算力开销压到最低。在 Mistral-7B 的 3 项分类任务上，仅凭 10% 无文档前向即可达到 81.6% 准确率（文档全在上下文时为 81.9%）；训练阶段融合算子相对纯 vLLM 推理仅增加约 4% 计算开销，约 50 次请求后即可接近收敛并将文档从上下文彻底移除，改由 LoRA 适配器直接服务。切换后，相比静态 KV Cache 缓存文档可降低 26.6%–46.9% 成本，在更贴近生产的缓存命中场景下可降本 75.5%–90%，切换后 3 次请求即可收回训练开销；显存占用方面，该 LoRA 适配器仅需约 80 MiB VRAM，而 8K token 文档的 KV Cache 约占 1 GiB。',
+    whyItMatters:
+      '把「上下文蒸馏」从离线训练流水线搬进在线推理的单次前向里，让高频复用的长文档或系统指令在服务数十次请求后自动沉淀为轻量 LoRA 权重，直接把 1 GiB 级 KV 缓存压成几十 MiB 适配器并显著降低长期服务成本。',
+    yearHint: '2026',
+  },
+
+
   // ── RAG与记忆 ─────────────────────────────────────────
   {
     id: 'rag',
@@ -2050,6 +2078,20 @@ export const terms: Term[] = [
       '扩散模型擅长真实感，却难以精确落实字形、计数和坐标。把确定性的代码编辑放进像素空间，再交回扩散模型完成其余生成，是 2026 让冻结的图像扩散模型在不微调的情况下获得精确生成与多轮编辑能力的一条高信号路线。',
     yearHint: '2026',
   },
+
+
+  {
+    id: 'ppvq',
+    en: 'PPVQ / Pull-Push Vector Quantization',
+    zh: '推拉矢量量化（PPVQ）',
+    category: '多模态',
+    explanation:
+      'PPVQ（Pull-Push Vector Quantization，推拉矢量量化；Joowon Kim、Jung Hyun Lee、Joonsuk Park、Eunho Yang、Jeonghoon Kim，arXiv 2612.21769，2026-12-14 / v2 2026-12-15）：自回归（AR）图像生成模型依赖矢量量化（VQ）视觉分词器把图像编码为离散 token 序列，但最近邻码字分配本身无法把重建梯度传回码本，因此传统方案必须引入辅助的码本损失（codebook loss）与承诺损失（commitment loss）在编码器特征空间拉近码字与特征。作者指出，这类辅助损失优化的是编码器空间距离而非最终重建目标：码本损失的梯度与重建梯度对齐度很差，而承诺损失的梯度对大多数编码器特征甚至与重建梯度方向相反。PPVQ 提出基于每个码字到编码器特征距离的高斯核（Gaussian kernel），把重建梯度直接传递给码本中的所有码字——当选用某码字能降低重建损失时将其「拉向」编码器特征，反之将其「推离」。这一推拉梯度完全取代了辅助码本与承诺损失，使整个视觉分词器仅凭重建损失即可端到端训练，同时保持码本中所有码字均处于活跃使用状态。在 ImageNet 256×256 上，仅将 FVQ 与 IBQ 的量化器替换为 PPVQ 即可在全部测试码本规模下降低 rFID，并让基于其 token 训练的类别条件 AR 模型获得更低 gFID；在搭配 GEAR 联合训练分词器与生成器时，PPVQ 相对 IBQ 将 gFID 进一步降低 18%–30%。',
+    whyItMatters:
+      '长期以来 VQ 视觉分词器深受码本坍缩与辅助损失调参困扰；PPVQ 揭示了传统承诺/码本损失与重建梯度的根本冲突，用纯重建驱动的推拉梯度把自回归图像生成与统一多模态离散分词的底层训练变得更干净且更高效。',
+    yearHint: '2026',
+  },
+
 
   // ── 评测与安全 ────────────────────────────────────────
   {
@@ -3243,6 +3285,20 @@ export const edges: Edge[] = [
   { source: 'spillkv', target: 'refmem', type: 'alternative-to' },
   { source: 'spillkv', target: 'grepmem', type: 'stacks-with' },
   { source: 'spillkv', target: 'lora', type: 'stacks-with' },
+
+  { source: 'implicit-neural-tokenizer', target: 'transformer', type: 'stacks-with' },
+  { source: 'implicit-neural-tokenizer', target: 'long-context', type: 'enables' },
+  { source: 'implicit-neural-tokenizer', target: 'grpo', type: 'stacks-with' },
+
+  { source: 'online-context-distillation', target: 'lora', type: 'stacks-with' },
+  { source: 'online-context-distillation', target: 'kv-cache', type: 'alternative-to' },
+  { source: 'online-context-distillation', target: 'vllm', type: 'stacks-with' },
+  { source: 'online-context-distillation', target: 'long-context', type: 'enables' },
+
+  { source: 'ppvq', target: 'loopvq', type: 'alternative-to' },
+  { source: 'ppvq', target: 'diffusion', type: 'alternative-to' },
+  { source: 'ppvq', target: 'dit', type: 'stacks-with' },
+  { source: 'ppvq', target: 'omni-model', type: 'enables' },
 
 ]
 
