@@ -461,6 +461,19 @@ export const terms: Term[] = [
   },
 
 
+
+  {
+    id: 'nosa',
+    en: 'NoSA / Native Dots Sparse Attention',
+    zh: '原生点积稀疏注意力（NoSA）',
+    category: '模型架构',
+    explanation:
+      'NoSA（Native Dots Sparse Attention，原生点积稀疏注意力；Fanxu Meng、Cheng Qin、Zhuo Xia、Taosong Fang 等，alphaXiv 2612.nosa-native-dots-sparse-attention，2026-12-18）：在 DeepSeek Sparse Attention（DSA）等索引器驱动的稀疏注意力中，轻量索引器（indexer）先为每个查询挑选 top-k 个历史 token，再交由注意力核心计算；一旦选中集合固定，微调索引器打分不会改变注意力输出，因此语言建模（LM）损失无法向索引器提供直接梯度，只能依赖致密预热（dense warmup）与额外的 KL 散度蒸馏损失。NoSA 的核心改动非常直接：将每个被选中 token 的索引器打分按缩放系数（0.1）直接加到所有注意力头的对应 attention logit 上，使索引器打分同时承担「筛选集合」与「调制注意力权重」两重职责，从而让 LM 损失从零开始联合端到端训练索引器与主干网络，无需致密预热或辅助蒸馏。为避免早期排名靠后的 token 始终拿不到梯度反馈，NoSA 在前 30% 训练步数中采用退火 Gumbel top-k 无放回采样进行探索，后 70% 及推理阶段切回确定性 top-k。在六组 30B-A1B MoE 模型（100B token、32K 上下文从头预训练、单查询读取上限 2,048 token）的对照实验中，NoSA 取得最低的训练损失与 GovReport 困惑度（6.7265）、LongPPL（3.5454），并在全部三项长上下文基准上领先（RULER 80.16、MRCR v2 26.03、LongBench v2 28.63）；早期采样使 NoSA 在 RULER 上提升 2.95 分，而使 DSA 下降 3.93 分并反转两者排名；第 13 层全局注意力中，NoSA 索引器选中的 2,048 个 token 覆盖了自身 91.5% 的注意力质量，显著高于 DSA 的 64.9%。',
+    whyItMatters:
+      '把稀疏注意力的索引器打分直接接进 attention logit，并用早期退火 Gumbel top-k 采样补齐探索信号，让长上下文稀疏注意力摆脱「先致密预热再蒸馏索引器」的两阶段负担，实现真正从零开始的端到端原生训练。',
+    yearHint: '2026',
+  },
+
   // ── 训练与对齐 ────────────────────────────────────────
   {
     id: 'sft',
@@ -1379,6 +1392,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+
+  {
+    id: 'espa',
+    en: 'ESPA / LUMI',
+    zh: '端侧万亿参数助手推理栈（ESPA / LUMI）',
+    category: '推理与效率',
+    explanation:
+      'ESPA（Efficient and Secure Personal Assistant；Zhixuan Liu、Ziyue Xu、Yixing Zhang、Zhen Dong 等，arXiv 2612.29160，2026-12-17）：面向消费级笔记本与手机的端侧万亿参数个人助手系统与推理栈。其核心洞察在于：不再局限于传统推理分配的固定显存，而是通过输入 token 分块与跨全层级存储（GPU 显存、主机内存、闪存）分布模型权重，并把数据搬运与计算重叠、主动预测缓存复用模式，从而在本地设备上突破显存墙运行前沿大模型。ESPA 围绕三项互补技术构建全栈协同优化：其一是 LUMI 分层专家缓存引擎，支持超出设备原生内存容量的模型执行比特精确（bit-exact）推理；其二是日志结构上下文（Log-Structured Context），通过增量缓存复用消除多轮交互中的冗余上下文重算；其三是 FusedSearch，将多轮信息检索合并为单次有界操作以压低上下文开销与数据搬运；同时通过沙箱化执行保障用户授权的个人隐私数据访问。实测中，ESPA 可在配备 24 GB GPU 的笔记本上运行 1.6T 参数模型、在 12 GB 内存手机上运行 748B 参数模型，所支持模型规模分别为既有本地系统的 2.1 倍与 16 倍；解码速度较 oMLX 最高提升 15 倍，后续轮次首字延迟（TTFT）从 3 秒降至 0.1 秒以内，返回给模型的检索文本量减少 6.3 倍。',
+    whyItMatters:
+      '把万亿级稀疏 MoE 模型的分层专家缓存（LUMI）、增量日志式上下文复用与有界检索整合进同一套端侧推理栈，证明消费级设备也能在隐私不出端的前提下运行超大规模前沿模型。',
+    yearHint: '2026',
+  },
 
   // ── RAG与记忆 ─────────────────────────────────────────
   {
@@ -2399,6 +2425,19 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'eplb',
+    en: 'EPLB / Async EPLB (STAIR)',
+    zh: '专家并行负载均衡（EPLB）',
+    category: '基础设施与部署',
+    explanation:
+      'EPLB（Expert Parallelism Load Balancer，专家并行负载均衡器）：面向大规模 MoE 模型在多卡专家并行（EP）部署中的热点均衡机制。生产流量下 token 路由天然偏斜，少数热门专家会打满所在卡算力而冷门专家闲置；由于每个 MoE 层都需要跨 rank 同步，最慢的一张卡会拖垮整群吞吐与 TTFT/TPOT。EPLB 通过为热门专家创建冗余副本并动态迁往空闲设备来摊平负载。vLLM Ascend（2026-12-18）进一步给出面向生产环境的纯异步三平面架构（控制面、搬运面、数据面解耦与逐层异步提交），彻底消除重排停顿：调度侧以 STAIR（Statistically and Temporally Aware Incremental Rearrangement）替代只看均值的贪心策略，按 64 个时间分桶计算专家均值、方差与完整协方差矩阵，用分位风险指标（μ + z·σ）把容易同时突发飙升的专家拆开放置，并配双滞回阈值（0.95/0.90）、无回退校验、跨节点迁移预算与脱离主线程 GIL 的子进程规划；搬运侧通过 HIXL 单边 READ 直接从远端 NPU HBM 零拷贝读入本地接收缓冲并原样保留 FRACTAL_NZ 分形排布，在 step 间隙原地提交；数据面则用固定形状 [1024, E] 路由表与融合 Gating+EPLB 算子保持静态图（ACL Graph）零重捕，单算子延迟降 37.0%–80.7%。在单机 8×A5 节点部署 DeepSeek-V4.1-Flash（DP8/TP1/EP8、16K 输入/1K 输出）的端到端实测中，异步 EPLB 在完成 11 轮在线迁移且无可见卡顿的前提下，使总吞吐与输出吞吐均提升 7.5%、平均 TPOT 降 7.9%、ITL P99 降 17.0%。',
+    whyItMatters:
+      'MoE 集群在真实流量下的木桶效应往往来自热门专家共振而非平均算力不足。将协方差风险调度、单边零拷贝迁移与静态图兼容路由融合进纯异步 EPLB，是 2026 大规模 MoE 在线推理稳定压低尾延迟的关键基础设施能力。',
+    yearHint: '2025–2026',
+  },
+
 ]
 
 export const edges: Edge[] = [
@@ -3299,6 +3338,21 @@ export const edges: Edge[] = [
   { source: 'ppvq', target: 'diffusion', type: 'alternative-to' },
   { source: 'ppvq', target: 'dit', type: 'stacks-with' },
   { source: 'ppvq', target: 'omni-model', type: 'enables' },
+
+  { source: 'nosa', target: 'mla', type: 'stacks-with' },
+  { source: 'nosa', target: 'latent-sparse-attention', type: 'alternative-to' },
+  { source: 'nosa', target: 'long-context', type: 'enables' },
+  { source: 'nosa', target: 'moe', type: 'stacks-with' },
+
+  { source: 'espa', target: 'moe', type: 'stacks-with' },
+  { source: 'espa', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'espa', target: 'inference-engine', type: 'part-of' },
+  { source: 'espa', target: 'agent-harness', type: 'enables' },
+
+  { source: 'eplb', target: 'moe', type: 'enables' },
+  { source: 'eplb', target: 'vllm', type: 'part-of' },
+  { source: 'eplb', target: 'inference-engine', type: 'stacks-with' },
+  { source: 'eplb', target: 'distributed-train', type: 'stacks-with' },
 
 ]
 
