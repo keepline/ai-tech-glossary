@@ -2438,6 +2438,42 @@ export const terms: Term[] = [
     yearHint: '2025–2026',
   },
 
+
+  {
+    id: 'rlm',
+    en: 'RLM / Recursive Language Model',
+    zh: '递归语言模型（RLM）',
+    category: 'Agent与工具',
+    explanation:
+      'Recursive Language Model（RLM，递归语言模型；Alex L. Zhang、Tim Kraska、Omar Khattab，arXiv 2512.24601，2025-12）：一种推理时扩展范式，把超长提示当作外部环境的一部分，让大模型以程序方式检查、分解提示，并对提示片段递归调用自身。原论文报告，RLM 能处理超出模型上下文窗口最多约两个数量级的输入；在四类长上下文任务上，即便输入较短，也明显优于普通前沿模型以及常见的长上下文与编码脚手架（以 GPT-5 为例，各基准中位数相对上下文压缩高约 26%、相对带递归子调用的 CodeAct 高约 130%、相对 Claude Code 高约 13%），成本相近。小规模后训练得到的 RLM-Qwen3-8B 平均比原 Qwen3-8B 高 28.3%。Prime Intellect 于 2026-12-18 发布的 INTELLECT-4（284B 总参数、13B 激活的 MoE，基于 DeepSeek-V4-Flash 基座完成 SFT 与异步强化学习，100 万 token 上下文，MIT 开源权重）自称原生按递归语言模型训练，并与 Prime Agent 壳层共同设计：在持久 Python 内核中写代码、从代码调用工具、把子任务交给子智能体，并自行压缩上下文，以便越过上下文窗口末端继续工作。',
+    whyItMatters:
+      '长程智能体不必把全部历史塞进一次前向。把上下文放到可被程序递归探查的外部环境里，是在「把窗口做得更长」之外的另一条长程工作路线；INTELLECT-4 把它做成可复现的开源后训练配方，使 RLM 从推理脚手架变成可以原生训练的模型形态。',
+    yearHint: '2025–2026',
+  },
+
+  {
+    id: 'isoexec',
+    en: 'IsoExec',
+    zh: '训练–推理逐位一致执行（IsoExec）',
+    category: '训练与对齐',
+    explanation:
+      'IsoExec（Alexander Jiang、Han-Ju Chen、Jia-Wei Ruan、Shushi Hong、Sumanth Hegde 等，arXiv 2612.27534，2026-12-16）：面向大模型强化学习系统的确定性执行方案。即便权重、前缀与打分设置完全相同，训练器和推理引擎仍可能算出不同的 token 对数概率，这种训练–推理不一致会损害训练稳定性与模型质量。IsoExec 把模型的数值要求显式写成调度约束：先把模型划分为若干区域，每个区域带有契约，规定数据类型，并要求该区域的输出对批处理、切分等执行选择逐位不变；任何满足这些契约的计算调度，都能在不同执行之间保留每一个输出位。系统再为目标硬件与负载挑选高效调度，而放置、流水线等不影响数值的选择仍交给各运行时自行决定。实现上，IsoExec 是一个模型库，通过训练与推理共享的、经过验证的调度来强制各区域契约，并已接入 SkyRL、veRL 与 Slime。在 Qwen3.5、Qwen3.8、DeepSeek-V4.1-Flash 与 GLM-5.3-Flash 上，IsoExec 做到零不一致，端到端吞吐与原生实现相当；在共享数值调度下，BF16 模型在 NVIDIA Hopper 与 Blackwell GPU 之间也能得到逐位一致的对数概率。',
+    whyItMatters:
+      '强化学习里的训练–推理缝隙，常常不是算法公式，而是两边内核与调度在数值上已经不是同一个模型。把「数值必须一致」写成可验证的调度契约，而不是事后修正损失，是 2026 从系统层消除训练–推理不一致、同时不牺牲吞吐的一条高信号路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'toolkv',
+    en: 'ToolKV',
+    zh: '工具等待期 KV 调度（ToolKV）',
+    category: '基础设施与部署',
+    explanation:
+      'ToolKV（Haojie Lei、Yu Zhao、Xingye Pan、Boyu Liu、Zaige Fei、Junxue Zhang 等，arXiv 2612.27994，2026-12-17）：面向程序化工具调用智能体的推理服务系统。智能体在模型推理与工具执行之间交替，可复用的 KV 缓存在漫长且长短不一的工具等待期间会与其他请求争抢 GPU 显存：一直留在 GPU 上会挤占其他请求，卸载出去又可能拖慢该智能体的下一轮模型调用。ToolKV 针对把多次工具调用组合成可执行程序的场景，用不断演进的程序估计缓存状态何时会被再次用到，用新追加的提示 token 判断恢复过程能与计算重叠多少；它随工具执行更新到达预测，并结合恢复成本与排队成本，在 CPU 与 GPU 内存之间安排 KV 的放置。恢复分两阶段：工具执行期间先做部分批量预取，后缀预填充期间再按层传输。基于 vLLM 与 LMCache 实现后，在四种到达率下，相对 Continuum 将平均模型服务时间降低 34.1%–47.9%。',
+    whyItMatters:
+      '程序化工具调用让智能体的等待时间变得可从程序本身预测。把工具等待从「缓存被动占位」变成可调度的预取窗口，是 2026 让智能体服务在显存紧张时既保住可复用 KV、又不拖慢下一轮推理的一条系统路线。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3353,6 +3389,21 @@ export const edges: Edge[] = [
   { source: 'eplb', target: 'vllm', type: 'part-of' },
   { source: 'eplb', target: 'inference-engine', type: 'stacks-with' },
   { source: 'eplb', target: 'distributed-train', type: 'stacks-with' },
+
+
+  { source: 'rlm', target: 'long-context', type: 'alternative-to' },
+  { source: 'rlm', target: 'agent-harness', type: 'stacks-with' },
+  { source: 'rlm', target: 'proginf', type: 'stacks-with' },
+  { source: 'rlm', target: 'multi-agent', type: 'stacks-with' },
+
+  { source: 'isoexec', target: 'sampler-replay', type: 'alternative-to' },
+  { source: 'isoexec', target: 'grpo', type: 'stacks-with' },
+  { source: 'isoexec', target: 'distributed-train', type: 'stacks-with' },
+
+  { source: 'toolkv', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'toolkv', target: 'vllm', type: 'part-of' },
+  { source: 'toolkv', target: 'tool-calling', type: 'enables' },
+  { source: 'toolkv', target: 'inference-engine', type: 'stacks-with' },
 
 ]
 
