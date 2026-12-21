@@ -2474,6 +2474,43 @@ export const terms: Term[] = [
       '程序化工具调用让智能体的等待时间变得可从程序本身预测。把工具等待从「缓存被动占位」变成可调度的预取窗口，是 2026 让智能体服务在显存紧张时既保住可复用 KV、又不拖慢下一轮推理的一条系统路线。',
     yearHint: '2026',
   },
+
+  {
+    id: 'parattt',
+    en: 'ParaTTT',
+    zh: '并行测试时训练层（ParaTTT）',
+    category: '模型架构',
+    explanation:
+      'ParaTTT（Parallelizing Test-Time Training Layers with Deep Memories；Noel Loo、Neehal Tumma、T. Konstantin Rusch、Mathias Lechner、Alexander Amini、Daniela Rus，MIT CSAIL、Liquid AI、MPI-IS，arXiv 2610.38255，v3 于 2026-12-16 更新性能剖析，Liquid AI 2026-12-18 发布技术博客）：一种让深层非线性测试时训练（TTT）层能够跨序列并行训练的方法。在 TTT 架构中，循环模型的隐藏状态本身是一个小型神经网络，模型一边读取上下文一边更新其权重作为定长记忆，显存占用不随上下文长度增长；但像 TTT-MLP 这类深层记忆受限于逐 token 串行依赖，训练速度极慢。ParaTTT 先对整段序列上所有 token 的权重更新做并行估计，再通过多轮协同迭代精化，收敛后即可精确还原逐 token 串行更新的结果。在 340M 与 1.3B 规模的模型评测中，ParaTTT 相比 TTT-MLP 将内循环评估提速 38×、全模型训练提速 7.3×，且在完全不使用注意力层的前提下，于 SWDE、FDA 等长上下文召回基准上追平或超越 Gated DeltaNet 与 Mamba-2。',
+    whyItMatters:
+      '定长循环记忆长期卡在「表达力强就训得慢、训得快就记不牢」的权衡里。ParaTTT 证明深层非线性测试时训练也能高效并行化，为 2026 超长上下文与低显存推理提供了注意力与线性状态空间之外的新骨干路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'flexdllm',
+    en: 'FlexDLLM',
+    zh: '自适应扩散–自回归混合推理（FlexDLLM）',
+    category: '推理与效率',
+    explanation:
+      'FlexDLLM（Diffuse When Possible, Autoregress When Necessary；Qinsi Wang、Hancheng Ye、Yifei Wang、Zishan Shao 等，杜克大学与 Meta，2026-12-20，ICLR 2027 录用）：面向扩散大语言模型（dLLM）的自适应混合推理框架。自回归（AR）解码质量高但只能逐 token 串行生成，而扩散语言模型虽支持并行解码，却容易因同时更新强耦合 token 而出现生成退化。作者观察到 dLLM 的推理误差往往集中在少数高耦合关键位置，因此设计了推理期动态切换机制：在扩散模式下并行解码并自动识别高风险 token，仅针对这些关键位置切入自回归精化模式，结合全局上下文进行修正。基于 LLaDA-8B-Instruct 的评测显示，FlexDLLM 在 GSM8K 上准确率提升 30.4%、HumanEval 提升 20.2%，同时在 H200 GPU 上取得 4.1× 推理加速。',
+    whyItMatters:
+      '把「能并行时用扩散、卡壳处用自回归」做成推理期按 token 风险动态切换，直接打通了扩散语言模型的速度红利与自回归的高精度优势，是 2026 非自回归文本生成走向实用的重要信号。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'reinforce-zero',
+    en: 'REINFORCE Zero',
+    zh: '内核对齐异步强化学习（REINFORCE Zero）',
+    category: '训练与对齐',
+    explanation:
+      'REINFORCE Zero（Kernel Alignment Unlocks Stable Asynchronous RL With Importance Sampling；Jian Hu、Hao Zhang、Yifan Zhang、Binfeng Xu、Shaokun Zhang、Yunheng Zou 等，NVIDIA，2026-12-20 公开论文与 NVlabs/REINFORCE-Zero 代码）：面向大模型后训练的极简异步强化学习配方。异步 RL 通过重叠采样生成（rollout）与参数优化来拉高吞吐，但推理引擎与训练器给出的 token 概率会因两重原因失配：一是采样使用旧权重带来的权重滞后（weight lag），二是两侧 GPU 内核不同引发的浮点数值差异（kernel mismatch）。REINFORCE Zero 通过训练–推理不变性（Trainer–Inference Invariance，TII）对齐两侧内核，将内核失配压到零（即「Zero」的含义），使剩余偏差仅来自平滑的权重滞后，从而直接用不裁剪的 token 级重要性采样（unclipped token-level IS）即可稳定收敛，无需复杂的拒绝门控（rejection gates）。在 DeepSeek-R1-Distill-Qwen-1.5B 上连续训练 20K 步时，它以 2.40× 训练吞吐追平同步训练质量，macro pass@1 达到 51.10%。',
+    whyItMatters:
+      '异步 RL 长期被归咎为算法本身不稳定，REINFORCE Zero 把问题拆回系统根因：一旦对齐训练与推理内核消除数值噪声，最朴素的重要性采样就能撑起大规模异步后训练。',
+    yearHint: '2026',
+  },
+
 ]
 
 export const edges: Edge[] = [
@@ -3404,6 +3441,22 @@ export const edges: Edge[] = [
   { source: 'toolkv', target: 'vllm', type: 'part-of' },
   { source: 'toolkv', target: 'tool-calling', type: 'enables' },
   { source: 'toolkv', target: 'inference-engine', type: 'stacks-with' },
+
+
+  { source: 'parattt', target: 'mamba', type: 'alternative-to' },
+  { source: 'parattt', target: 'transformer', type: 'alternative-to' },
+  { source: 'parattt', target: 'long-context', type: 'enables' },
+  { source: 'parattt', target: 'kv-cache', type: 'alternative-to' },
+
+  { source: 'flexdllm', target: 'diffusion-lm', type: 'evolved-from' },
+  { source: 'flexdllm', target: 'sc-dllm', type: 'alternative-to' },
+  { source: 'flexdllm', target: 'speculative-decoding', type: 'alternative-to' },
+  { source: 'flexdllm', target: 'inference-engine', type: 'stacks-with' },
+
+  { source: 'reinforce-zero', target: 'isoexec', type: 'stacks-with' },
+  { source: 'reinforce-zero', target: 'grpo', type: 'alternative-to' },
+  { source: 'reinforce-zero', target: 'sampler-replay', type: 'alternative-to' },
+  { source: 'reinforce-zero', target: 'distributed-train', type: 'stacks-with' },
 
 ]
 
