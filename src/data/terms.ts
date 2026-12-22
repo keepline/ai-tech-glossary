@@ -2511,6 +2511,43 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'population-serving',
+    en: 'Population Serving',
+    zh: '种群服务持续学习（Population Serving）',
+    category: '训练与对齐',
+    explanation:
+      'Population Serving（Learning Continually from Inference Compute；Akshat Gupta、Marquita Ellis、Gopala Anumanchipalli、Leshem Choshen，UC Berkeley、IBM Research 与魏茨曼科学研究所，BAIR Blog 2026-12-21）：一种直接利用线上推理算力持续更新模型参数的「后后训练（post-post-training）」部署范式。传统服务将同一组权重分发给所有用户，海量推理前向计算无法反哺参数；而反向传播又需要保存激活并计算梯度，会显著拉高推理成本。Population Serving 改用无梯度的进化策略（Evolution Strategies，ES）：对当前源模型权重施加微量高斯噪声生成 N 个扰动版本并发服务真实流量，按各自收到的真实请求反馈累计适应度分数，再周期性按奖励加权合并为新源模型并重新采样下一代种群。研究证明它可在单轮、多轮智能体与大规模多任务部署条件下工作，支持组大小为 1（group size = 1，突破 GRPO 等组内对比 RL 的限制），对有噪验证器具备较强鲁棒性，并可通过 anchored weight decay 有效抑制通用基准上的灾难性遗忘。',
+    whyItMatters:
+      '把「每天消耗的线上推理前向计算」直接变成无反向传播的持续参数学习环境，为 2026 大模型走出「部署即冻结权重」的静态周期提供了一条低额外开销的系统路径。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'delta3r',
+    en: 'Delta3R',
+    zh: '流式三维重建增量记忆（Delta3R）',
+    category: '多模态',
+    explanation:
+      'Delta3R（Delta Memory for Streaming 3D Reconstruction；Yang Liu、Zhenwei Wang、Yijia Guo、Zhaoxiang Zhang 等，中科院自动化所，arXiv 2612.31363，2026-12-18 发布并于 2026-12-21 入选 Hugging Face Daily Papers 高赞热榜）：面向在线视频流 3D 场景与相机位姿重建的增量记忆架构。流式 3D 重建的核心难点是在有界显存与每帧固定算力下同时保留长程与短程几何证据并抑制误差累积。Delta3R 提出帧级增量注意力（Frame-wise Delta Attention，FDA），用当前输入帧的全部 token 配合内容自适应写入强度联合更新固定大小的循环状态，既允许帧内双向几何交互，又严格保持跨帧因果性；配合定制的分块更新实现，相比逐 token 的 KDA 降低约 40% 模块峰值显存。此外结合锚定滑动窗口注意力（Anchored Sliding-Window Attention）补充局部对应、并以中间相机监督与残差相对位姿精化稳定轨迹。在涵盖 16 个数据集、119 个场景的 SpatialBench Dense 基准上，其 Direct Mode 在 AUC@30、深度精度与点云 F-Score 上分别比最强竞品提升 2.6、9.7 与 4.6 个百分点。',
+    whyItMatters:
+      '把 Delta Rule 类循环状态记忆从一维文本序列推广到帧级双向交互的流式 3D 几何重建，让长视频在线空间理解不再受限于全帧注意力的显存爆炸。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'vharness',
+    en: 'vHarness',
+    zh: '微内核形式化验证智能体框架（vHarness）',
+    category: '评测与安全',
+    explanation:
+      'vHarness（Formally Verifying AI Agent Harnesses via a Microkernel Architecture；Hengbin Zhang、Dong Du、Erhu Feng、Ming Fu、Yubin Xia、Haibo Chen，上海交通大学，arXiv 2612.20556，2026-12-21 入选 Hugging Face Daily Papers）：首个面向 AI 智能体框架（Agent Harness）的微内核形式化验证架构。智能体框架决定模型看到什么上下文、何时执行本地工具，一旦发生异步并发缺陷（如工具结果错配导致死循环烧 token，或用户取消后未撤销工具仍修改本地文件），就会静默破坏推理与系统状态。作者正式定义了智能体框架的「异步安全（Async Safety）」属性，将决定异步安全的小型每会话控制状态机抽离为可验证微内核，与执行异步 I/O 及 UI/插件的宿主服务隔离；借助 Verus 三层验证架构（单次内核调用的中断安全因果精化、跨异步中断的调用序列归纳、以及与异步宿主模型的组合证明），把内核安全保证延展到外部工具启动等副作用。集成至 Pi 与 DeepSeek Harness（构建 veriPi 与 veriDSH）后，全部 17,719 项上游测试通过、拦截全部 63 个故障场景，可预防两项目 846 个历史缺陷中的 440 个（52.0%），单轮延迟开销仅约 1 ms（<0.5%）。',
+    whyItMatters:
+      '智能体从「单轮问答」走向「长时异步操作本地环境」后，框架层并发状态机成了隐蔽的可靠性短板；vHarness 证明微内核隔离加形式化验证能以极低开销堵住过半真实工程缺陷。',
+    yearHint: '2026',
+  },
+
 ]
 
 export const edges: Edge[] = [
@@ -3457,6 +3494,23 @@ export const edges: Edge[] = [
   { source: 'reinforce-zero', target: 'grpo', type: 'alternative-to' },
   { source: 'reinforce-zero', target: 'sampler-replay', type: 'alternative-to' },
   { source: 'reinforce-zero', target: 'distributed-train', type: 'stacks-with' },
+
+
+  { source: 'population-serving', target: 'grpo', type: 'alternative-to' },
+  { source: 'population-serving', target: 'online-context-distillation', type: 'alternative-to' },
+  { source: 'population-serving', target: 'weight-space-learning', type: 'stacks-with' },
+  { source: 'population-serving', target: 'serving-gateway', type: 'stacks-with' },
+  { source: 'population-serving', target: 'inference-engine', type: 'stacks-with' },
+
+  { source: 'delta3r', target: 'l3g-world', type: 'alternative-to' },
+  { source: 'delta3r', target: 'stable-gdn-2', type: 'evolved-from' },
+  { source: 'delta3r', target: 'world-model', type: 'enables' },
+  { source: 'delta3r', target: 'mamba', type: 'stacks-with' },
+
+  { source: 'vharness', target: 'agent-harness', type: 'enables' },
+  { source: 'vharness', target: 'flashprove', type: 'stacks-with' },
+  { source: 'vharness', target: 'picovm', type: 'stacks-with' },
+  { source: 'vharness', target: 'tool-calling', type: 'enables' },
 
 ]
 
