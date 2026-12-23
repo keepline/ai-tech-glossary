@@ -2548,6 +2548,42 @@ export const terms: Term[] = [
     yearHint: '2026',
   },
 
+
+  {
+    id: 'sandswap',
+    en: 'Sandswap',
+    zh: '存算解耦毫秒级智能体沙盒池（Sandswap）',
+    category: '基础设施与部署',
+    explanation:
+      'Sandswap（Compute-Disk Decoupled tinyVM Pooling for Millisecond AI Agent Sandboxes；Chaoyi Huang、Gangyi Luo，arXiv 2612.29884，2026-12-21 v2 并入选 Hugging Face Daily Papers）：面向 AI 智能体高频短工具调用的存算解耦微虚拟机池架构。真实 Claude Code 轨迹显示，智能体在数十秒 LLM 等待间只执行毫秒级工具操作（总计 54.31 s 模型等待对应 0.30 s 工具执行、单次读写约 1.1–1.3 ms），而传统有状态 microVM 沙盒恢复一次动辄约 500–570 ms（如 E2B、Agent Substrate），超过 99% 算力耗在状态换入。Sandswap 引入无状态硬件隔离执行槽 tinyVM（运行定制加固 Linux 内核、无持久化磁盘、静默时仅留 PID 1 Warden），通过常驻干净 tinyVM 池与 virtio-fs 热插拔每个智能体的 SandFS 根文件系统，把网关热路径 P95 压到 0.88–0.96 ms、冷路径 P95 1.99–2.19 ms、异步换出约 3.1 ms，单 tinyVM 在真实流量下可达 50–100 次/秒复用（理想节拍 183 次/秒），将 6 次沙盒调用总开销降至 8.2 ms（不足智能体循环 0.1%）。',
+    whyItMatters:
+      '用「无状态硬件隔离槽 + 热挂载根文件系统」破解安全隔离与毫秒级调度的两难，让高频 coding/tool agent 的沙盒切换不再成为系统延迟瓶颈。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'zipback',
+    en: 'ZipBack',
+    zh: '无损压缩写回式智能体 KV 缓存层（ZipBack）',
+    category: '推理与效率',
+    explanation:
+      'ZipBack（Agentic LLM Serving with Lossless KV Compression and Write-Back；Chanyoung Moon、Jinwoo Jeong、Jeongseob Ahn，arXiv 2612.34404，2026-12-21）：面向多轮智能体推理服务的主机内存（Host RAM）KV Cache 分层方案。在 SWE-bench 智能体轨迹回放中，系统会落在两种区间：当活跃会话工作集超出 GPU+Host 总容量时进入重算区间（recompute regime），性能急剧恶化；容量充足时则处于复用区间（reuse regime）。现有推理引擎默认采用写直达（write-through）策略，使主机层成为 GPU 层的包含缓存，从而更早跌入重算区间，在同等 SLO 下所需主机内存最高可达写回（write-back）策略的 2 倍。ZipBack 将 GPU 端定长无损压缩直接融入 write-back 主机 KV 层，利用驱逐时的 GPU 空闲算力压缩并限制解压算力上限；其定长槽位让主机层可多存 1.4 倍 token，读写速度快于原生 SGLang，在复用区间吞吐持平或超越纯 write-back，同时相比 write-through 节省 2–2.9 倍主机内存。',
+    whyItMatters:
+      '直击多轮长历史 Agent 服务中「主机内存成为比 GPU 显存更紧的 KV 瓶颈」这一现实痛点，用 write-back 加 GPU 无损定长压缩大幅抬高并发会话容量。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'experience-prompting',
+    en: 'Experience Prompting',
+    zh: '视频世界模型物体物理上下文适应（Experience Prompting）',
+    category: '多模态',
+    explanation:
+      'Experience Prompting（In-context Adaptation to Object Physics in Video Models；Zitian Tang、Jerry Xia、Yinghua Zhou、Evan Luo、Maria Yan Ma、Chen Sun 等，Brown PALM Lab，arXiv 2612.34022，2026-12-21 并入选 Hugging Face Daily Papers）：面向视频生成世界模型的「物体物理上下文适应」方法。预训练视频模型往往只靠静态外观先验猜测物理行为（例如看材质像不像易碎品），而忽略智能体与该物体实际交互暴露出的真实力学特性。Experience Prompting 以一段或多段参考交互视频作为提示，通过 ControlNet 分支从中提取物体在碰撞回弹（restitution）、塑性形变（plastic deformation）与断裂（fracture）中的行为证据，引导预训练视频模型在新场景、新动作乃至跨具身形态下生成符合物理一致性的预测视频。模型仅在合成仿真参考-查询视频对上训练，即可泛化到真实世界人机交互并融合多段参考证据，微调后可在仿真与真实机器人物理任务中预测动作后果。',
+    whyItMatters:
+      '让视觉世界模型从「看图猜物理」迈向「根据几秒交互经验在上下文中即时校准物体力学属性」，为具身机器人与物理交互仿真补上关键的在线适应能力。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3512,6 +3548,21 @@ export const edges: Edge[] = [
   { source: 'vharness', target: 'picovm', type: 'stacks-with' },
   { source: 'vharness', target: 'tool-calling', type: 'enables' },
 
+
+  { source: 'sandswap', target: 'picovm', type: 'alternative-to' },
+  { source: 'sandswap', target: 'agent-harness', type: 'enables' },
+  { source: 'sandswap', target: 'vharness', type: 'stacks-with' },
+  { source: 'sandswap', target: 'tool-calling', type: 'enables' },
+
+  { source: 'zipback', target: 'kv-cache', type: 'evolved-from' },
+  { source: 'zipback', target: 'inference-engine', type: 'part-of' },
+  { source: 'zipback', target: 'toolkv', type: 'stacks-with' },
+  { source: 'zipback', target: 'spillkv', type: 'alternative-to' },
+
+  { source: 'experience-prompting', target: 'world-model', type: 'enables' },
+  { source: 'experience-prompting', target: 'physloop', type: 'alternative-to' },
+  { source: 'experience-prompting', target: 'dit', type: 'stacks-with' },
+  { source: 'experience-prompting', target: 'world-action-model', type: 'enables' },
 ]
 
 
