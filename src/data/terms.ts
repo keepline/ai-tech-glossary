@@ -2584,6 +2584,42 @@ export const terms: Term[] = [
       '让视觉世界模型从「看图猜物理」迈向「根据几秒交互经验在上下文中即时校准物体力学属性」，为具身机器人与物理交互仿真补上关键的在线适应能力。',
     yearHint: '2026',
   },
+
+  {
+    id: 'nested-moe',
+    en: 'Nested-MoE',
+    zh: '嵌套混合专家模型族（Nested-MoE）',
+    category: '模型架构',
+    explanation:
+      'Nested-MoE（Learning a Model Family Across Memory Budgets from One Pretrained MoE；Chongjun Tu、Wei Cheng、Peng Ye、Yicheng Rong、Gang Yu、Difan Zou、Tao Chen，复旦大学 / StepFun 等，arXiv 2612.37744，2026-12-22）：将单个预训练 MoE 适配为一组跨显存预算严格嵌套、保留完整专家结构的子模型族的两阶段框架。传统 MoE 虽然单 token 只激活少量专家，但推理时仍需把全部路由专家常驻显存，导致单一权重难以适配不同硬件显存档位；而按宽度切分的超网会破坏预训练投影，一次性剪枝容易打断推理闭环。Nested-MoE 第一阶段通过重校准反向专家排序（recalibrated backward expert ordering），结合带符号跨专家交互、刷新后的层输入与末尾位置保留，在不破坏推理闭环的前提下逐级移除完整专家；第二阶段用验证器保护的联合蒸馏（verifier-protected joint distillation）在同一离线教师回复上成对训练子模型，当较小子模型通过验证时屏蔽较大子模型在重叠路由专家上的直接权重梯度。在 Qwen、GLM 与 DeepSeek 共 7 个多模态 MoE 骨干和 9 项基准上，半容量下 Qwen3.5-35B-A3B 减少 45.9% BF16 权重显存并保留 97.1% 教师精度，DeepSeek-V4.1-Flash 减少 134.5 GiB（28.8%）显存并保留 98.4% 精度，恢复后领先宽度切分超网 10–36 个百分点。',
+    whyItMatters:
+      '让一套 MoE 预训练权重无需按显存档位重复训练多份 checkpoint，就能以完整专家粒度弹性切分到不同规格 GPU 与边缘部署环境。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'leah',
+    en: 'LEAH',
+    zh: '智能体与 Harness 协同演化分层强化学习（LEAH）',
+    category: '训练与对齐',
+    explanation:
+      'LEAH（Jointly Training LLM Agents to Act and Revise Their Harness；Jiangweizhi Peng、Adel Elmahdy、Jiaxiang Li、Ruida Zhou、George Cheng、Taha Kass-Hout、Cao Xiao、Mingyi Hong，arXiv 2612.36154，2026-12-22）：联合训练大语言模型智能体在执行过程中同时学习「何时以及如何修订自身 Harness」与「在新 Harness 下执行环境动作」的分层强化学习方法。现有方案往往固定模型去调 Harness 或固定 Harness 去训模型，且整条任务全程沿用静态上下文与工具编排引导。由于一次 Harness 修订会影响后续多步动作，LEAH 采用带独立优势估计的分层强化学习（hierarchical RL），一方面按后续执行表现给 Harness 修订分配信用，另一方面在对应 Harness 上下文内评估每步环境动作。在三项智能体基准上，LEAH 超越固定 Harness 训练及无分层信用分配的联合训练，在 ALFWorld 达到 96.43% 成功率、AppWorld Test-Normal 取得 65.48 分、MedAgentGym 达到 76.04% 成功率，并验证模型与 Harness 会在联合训练中协同适配。',
+    whyItMatters:
+      '把 Agent Harness 从人工手写的静态外壳升级为可在任务执行中与策略协同演化的可训练组件，打通了模型能力与编排框架之间的双向适配。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'beliefgraph',
+    en: 'BeliefGraph',
+    zh: '写入时跨主题冲突检测与契约式长期记忆（BeliefGraph）',
+    category: 'RAG与记忆',
+    explanation:
+      'BeliefGraph（Query-Independent Conflict Detection and Resolution for Long-Term Agent Memory；Jianhong Xin、Jake Schulte、Vinod Durairaj、Gary Chen、Rajeev Ranjan、Terry Ding、Juan Pablo De la Cruz Weinstein，arXiv 2612.36217，2026-12-22）：面向多人长期协作场景的智能体共享记忆层，将核心难题从「召回」转向「写入时、与查询无关的跨主题冲突检测与裁决」。在团队长期对话中，一个主题的新事实可能隐式推翻另一主题的旧判断，不同成员之间也会出现分歧。BeliefGraph 在事实写入时由语言模型代理将其与关联 wiki 页面中的既有事实比对，再按团队编写的规则契约（contract）以确定性代码退役落败事实并记录裁决（单人场景新陈述胜出；多人分歧则保留双方直至人工裁决或由主题负责人拍板）。在植入跨主题冲突的企业财务基准上，单人设置检出 30/30 冲突、持久修复 27/30、无旧值污染地服务 26/30，对照集争议问答准确率达 93.3%（28/30）且普通事实召回达 98.9%（89/90）；公开长对话基准得 164/199（82%），双人冲突基准在人工与负责人裁决下分别答对 20/20 与 19/20。',
+    whyItMatters:
+      '直击企业级多人共享 Agent Memory「新旧事实互相打架却只在提问时临时猜」的治理盲区，用写入期冲突图与显式裁决契约让长期记忆可维护、可审计。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3563,6 +3599,21 @@ export const edges: Edge[] = [
   { source: 'experience-prompting', target: 'physloop', type: 'alternative-to' },
   { source: 'experience-prompting', target: 'dit', type: 'stacks-with' },
   { source: 'experience-prompting', target: 'world-action-model', type: 'enables' },
+
+  { source: 'nested-moe', target: 'moe', type: 'evolved-from' },
+  { source: 'nested-moe', target: 'eplb', type: 'stacks-with' },
+  { source: 'nested-moe', target: 'inference-engine', type: 'enables' },
+  { source: 'nested-moe', target: 'route-anything', type: 'stacks-with' },
+
+  { source: 'leah', target: 'agent-harness', type: 'enables' },
+  { source: 'leah', target: 'harness-adapter', type: 'alternative-to' },
+  { source: 'leah', target: 'harness-s', type: 'stacks-with' },
+  { source: 'leah', target: 'grpo', type: 'evolved-from' },
+
+  { source: 'beliefgraph', target: 'memory-agent', type: 'evolved-from' },
+  { source: 'beliefgraph', target: 'graphrag', type: 'stacks-with' },
+  { source: 'beliefgraph', target: 'multi-agent', type: 'enables' },
+  { source: 'beliefgraph', target: 'agentic-rag', type: 'stacks-with' },
 ]
 
 
