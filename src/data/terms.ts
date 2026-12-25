@@ -2620,6 +2620,42 @@ export const terms: Term[] = [
       '直击企业级多人共享 Agent Memory「新旧事实互相打架却只在提问时临时猜」的治理盲区，用写入期冲突图与显式裁决契约让长期记忆可维护、可审计。',
     yearHint: '2026',
   },
+
+  {
+    id: 'oneflow',
+    en: 'OneFlow',
+    zh: '单步并行流式动作生成（OneFlow）',
+    category: '推理与效率',
+    explanation:
+      'OneFlow（Parallelizing Flows for One-Pass Action Generation；Kangye Ji、Yanze Zou、Hanyun Cui、Zhijian Fang、Yuzhi Huang、Jingyan Jiang、Chenglei Wu、Yuan Meng、Zhi Wang，清华大学，arXiv 2612.37079，2026-12-22）：面向任意预训练流匹配（Flow-Matching）机器人策略、VLA 与世界动作模型的通用单次前向动作生成框架。流式机器人策略通常需要多步串行去噪，导致闭环控制延迟偏高；现有加速方案往往通过削减计算量换速度，容易损失精度或通用性。OneFlow 改为将串行去噪均摊到连续重规划步之间：维护一条处于错位噪声等级的动作块（action chunks）滚动流水线，在每次重规划时用单次前向传播并行推进全部动作块的去噪步骤，直接输出最终去噪完成的动作块用于执行，并配合流式对齐（streaming alignment）沿推进的时间窗滑动动作块、通过并行重构（parallel reconstruction）融入最新观测。配合系统级执行引擎 OneFlow+，在 RoboTwin、SimplerEnv 与 RoboMimic 上以单次前向追平乃至超越多步去噪性能，端到端动作生成较原生实现最高提速 30 倍（GR00T N1.7 延迟降至 9.77 ms，Fast-WAM 降至 16.62 ms）。',
+    whyItMatters:
+      '在不改动预训练流模型权重的前提下，用「跨重规划步并行流水线」打破流匹配策略多步串行去噪的实时控制瓶颈，让高自由度具身策略跑进 10 毫秒级闭环。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'polyphase-looped-lm',
+    en: 'Polyphase Looped LM',
+    zh: '多相循环语言模型（Polyphase Looped LM）',
+    category: '模型架构',
+    explanation:
+      'Polyphase Looped Language Models（Zekun Wang、Shijie Geng、Huiyuan Chen、Chuanneng Sun、Zekai Wang、Yingqiang Ge，佐治亚理工学院，arXiv 2612.39608，2026-12-23）：对循环语言模型（Looped LM）的分布化扩展。传统循环语言模型反复将同一组层块作用于潜状态以期收敛，但无论迭代多少轮，解码下一个 token 时仍只依赖单一「点估计」潜状态；而直接对潜状态做多次采样又需要重复运行循环、成本高昂。多相循环语言模型用正弦相位嵌入（sinusoidal phase embedding）参数化循环所达潜状态的邻域，在单次前向传播中并行计算该邻域内的 K 个相邻潜状态，对其各自解码出的下一 token 分布取平均作为最终预测，并直接以该平均分布的负对数似然训练。在 140M 至 1.3B 参数规模、同等参数与训练 token 下，它在验证集损失、LAMBADA 与 CORE 上均优于基线循环模型 Parcae，且无需此前循环模型依赖的稳定性技巧即可稳定训练、生成更快；预训练后在 ARC、HellaSwag、PIQA 与 BBH 上全尺寸领先，370M 及以上规模经同等数学后训练后在 GSM8K 与 MATH-500 上解出更多题目。',
+    whyItMatters:
+      '让循环深度模型从「单点潜状态收敛」升级为「单次前向并行估计潜状态分布」，兼顾循环架构的参数效率、训练稳定性与推理速度。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'memap',
+    en: 'MemAP (Memory as Program)',
+    zh: '记忆即程序（MemAP）',
+    category: 'RAG与记忆',
+    explanation:
+      'Memory as Program（MemAP；Should Agents Run Their Experience Instead of Rereading It?；Tianyi Tang、Yuyang Li、Jie-Jing Shao、Haiyan Yin，arXiv 2612.38570，2026-12-23）：将智能体长期记忆从「检索后塞进提示词供模型参考的文本上下文」转变为「由积累经验配置并直接运行的可执行控制程序」的框架。传统文本记忆仅具建议性，无法显式裁定动作是否合法或给出回报校准后的候选估值。MemAP 通过可编程符号接口暴露历史记忆轨迹，使可执行程序在决策时直接比对上下文、检索可迁移先例、计算基于历史回报的动作价值并强制执行准入约束（admissibility constraints），在回报支撑不足时以新颖度引导探索；交互反馈持续更新程序状态（修正过往经验的适用范围与权重），而程序定义本身保持不变。在 WebArena 上，MemAP 搭配 GPT-4o 达到 61.9% 成功率、搭配 GPT-5 达到 68.7%，超越评测的记忆基线；随记忆规模扩大，其最大规模下的可迁移先例检索 Hit@5 达到 A-MEM 的两倍，并可在未见真实网站上复用源站记忆取得更高成功率与更短轨迹。',
+    whyItMatters:
+      '把 Agent Memory 从「被动重读的参考笔记」推进到「可执行、可更新状态的符号策略程序」，显著缓解大规模记忆检索退化与动作约束失灵问题。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3614,6 +3650,20 @@ export const edges: Edge[] = [
   { source: 'beliefgraph', target: 'graphrag', type: 'stacks-with' },
   { source: 'beliefgraph', target: 'multi-agent', type: 'enables' },
   { source: 'beliefgraph', target: 'agentic-rag', type: 'stacks-with' },
+
+  { source: 'oneflow', target: 'flow-matching', type: 'evolved-from' },
+  { source: 'oneflow', target: 'vla', type: 'enables' },
+  { source: 'oneflow', target: 'world-action-model', type: 'enables' },
+  { source: 'oneflow', target: 'speculative-decoding', type: 'stacks-with' },
+
+  { source: 'polyphase-looped-lm', target: 'looped-transformer', type: 'evolved-from' },
+  { source: 'polyphase-looped-lm', target: 'loopback-transformer', type: 'alternative-to' },
+  { source: 'polyphase-looped-lm', target: 'transformer', type: 'evolved-from' },
+
+  { source: 'memap', target: 'memory-agent', type: 'evolved-from' },
+  { source: 'memap', target: 'agentic-rag', type: 'alternative-to' },
+  { source: 'memap', target: 'react-agent', type: 'enables' },
+  { source: 'memap', target: 'memfolder', type: 'alternative-to' },
 ]
 
 
