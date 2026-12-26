@@ -2656,6 +2656,42 @@ export const terms: Term[] = [
       '把 Agent Memory 从「被动重读的参考笔记」推进到「可执行、可更新状态的符号策略程序」，显著缓解大规模记忆检索退化与动作约束失灵问题。',
     yearHint: '2026',
   },
+
+  {
+    id: 'resink',
+    en: 'ReSink',
+    zh: '混合架构注意力汇点重锚（ReSink）',
+    category: '推理与效率',
+    explanation:
+      'ReSink（Why Retaining Recurrent State Breaks Attention Sinks in Hybrid LLM；Mingfei Lu、Xixuan Hao、Zinuo Li、Xichong Zhang、Zhuo Cai，arXiv 2612.32186，2026-12-19）：针对混合语言模型（线性循环层与 Softmax 注意力层交错）在长上下文 KV 淘汰时陷入严重复读循环的机理诊断与免训练修复规则。研究在 9 个混合架构家族上发现：零初始线性状态会把任意边界词映射为共享的汇点键（sink key）与非零汇点值（sink value）；一旦跨过淘汰接缝保留短卷积或循环状态，这一触发条件即被抹去，导致各层边界汇点失效，而纯 Transformer 常用的零值虚拟汇点又会令下游循环层发生状态漂移。ReSink 在推理期仅对边界 token 从零线性状态单独求值以重建有效汇点，对其余后续 token 照常传递前缀状态；无需额外 KV 槽位或特殊 token，避免固定汇点的 RoPE 漂移，延迟开销低于 0.7%。在 7 种 KV 淘汰策略、3 种稀疏路由、长视频问答与思维链中途推理中均优于既有汇点补救方案，在最高 1M token 长度下保持稳定困惑度与无复读生成，并可直接接入未修改的 vLLM 与 SGLang 显著提升有效吞吐（goodput）。',
+    whyItMatters:
+      '揭示了混合架构（Mamba/线性注意力 + Softmax）做长上下文 KV 淘汰时「保住循环状态反而摧毁注意力汇点」的隐蔽失效根因，用不到 0.7% 开销的免训练规则打通百万 token 稳定推理。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'npo',
+    en: 'NPO (Nesterov Policy Optimization)',
+    zh: '涅斯捷罗夫策略优化（NPO）',
+    category: '训练与对齐',
+    explanation:
+      'Nesterov Policy Optimization（NPO；Yuzhong Zhao、Lingjie Jiang、Yilin Jia、Xun Wu、Daixuan Cheng、Tengchao Lv、Zhiliang Peng、Shaohan Huang、Li Dong、Lei Cui、Furu Wei，微软研究院，arXiv 2612.41057，2026-12-24）：面向真实离线策略（off-policy）大语言模型强化学习的策略优化算法。在异步 rollout、策略陈旧（staleness）与训推不一致并存的实际训练环境中，GRPO 与 Score Centering 等主流方法常出现严重失稳——任务准确率崩塌，同时通用预训练文本困惑度大幅漂移。NPO 从策略镜像下降（Policy Mirror Descent）出发，引入由涅斯捷罗夫加速方式更新的锚点策略（anchor policy）：以慢速参数平均抑制短期抖动，并以前瞻项（lookahead）紧跟当前策略；通过无重要性比率（ratio-free）的镜像下降目标将更新正则化到该动态锚点，从而在陈旧且失配的采样轨迹下保持稳定学习。在 FP4 异步训练下的推理与多环境 Agent 强化学习基准上，NPO 避免了训练崩塌，任务准确率显著超越强离线基线，同时将通用文本困惑度维持在基座模型附近。',
+    whyItMatters:
+      '直击大规模异步 RLVR 训练中「提分与通用能力遗忘」的尖锐矛盾，用无比率镜像下降与动态 Nesterov 锚点替代脆弱的比率裁剪，让 FP4 异步离线强化学习更稳、更抗遗忘。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'pixrenderer',
+    en: 'PixRenderer',
+    zh: '无 VAE 流式生成参考渲染（PixRenderer）',
+    category: '多模态',
+    explanation:
+      'PixRenderer（VAE-Free Streaming Generative Reference Rendering；Guian Fang、Dongyue Lu、Shengju Qian、Hanlin Chen、Dixuan Lin、Junchao Huang、Lutao Jiang、Yuchao Gu、Xin Wang、Mike Zheng Shou，Show Lab，arXiv 2612.41443，2026-12-24）：面向游戏引擎与仿真器粗糙画面实时照片级重绘的 50 亿参数无 VAE 流式生成渲染器。传统生成式参考渲染器依赖 3D VAE，不仅拖慢输入编码、把参考图色偏带入输出，而且分块解码耗时甚至超过少步去噪本身。PixRenderer 在推理期完全移除 3D VAE：输入端提出无 VAE 上下文结构条件化（VAE-Free In-Context Structure Conditioning），通过在随机变色参考上学习几何结构并在去噪步间复用结构特征，同时支持用户调节遵循强度（蒸馏至 4 步后仍可控）；输出端以特征耦合流式解码器（Feature-Coupled Streaming Decoder）用 2D 卷积把冻结主干的内部特征直接映射到像素并做跨时间融合以保证运动平滑。在同等整体画质下，单卡速度较带 3D VAE 的同构模型翻倍、峰值显存接近减半、首块响应快 2.3 倍，双工作站 GPU 达 25.65 FPS 实时流式输出，并在通用渲染、长时程 rollout 与几何冲突控制上领先同规模流式渲染器。',
+    whyItMatters:
+      '拿掉交互式视频生成渲染链路中最重的 3D VAE 瓶颈，把游戏/仿真灰模实时转照片级视频推进到 25 FPS 级低延迟交互，同时兼顾几何遵循可控性与显存效率。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3664,6 +3700,21 @@ export const edges: Edge[] = [
   { source: 'memap', target: 'agentic-rag', type: 'alternative-to' },
   { source: 'memap', target: 'react-agent', type: 'enables' },
   { source: 'memap', target: 'memfolder', type: 'alternative-to' },
+
+  { source: 'resink', target: 'kv-cache', type: 'enables' },
+  { source: 'resink', target: 'mamba', type: 'stacks-with' },
+  { source: 'resink', target: 'sinkstate', type: 'alternative-to' },
+  { source: 'resink', target: 'paged-attention', type: 'stacks-with' },
+
+  { source: 'npo', target: 'grpo', type: 'alternative-to' },
+  { source: 'npo', target: 'rlhf', type: 'evolved-from' },
+  { source: 'npo', target: 'reinforce-zero', type: 'alternative-to' },
+  { source: 'npo', target: 'cot', type: 'enables' },
+
+  { source: 'pixrenderer', target: 'dit', type: 'evolved-from' },
+  { source: 'pixrenderer', target: 'diffusion', type: 'evolved-from' },
+  { source: 'pixrenderer', target: 'world-model', type: 'enables' },
+  { source: 'pixrenderer', target: 'flow-matching', type: 'stacks-with' },
 ]
 
 
