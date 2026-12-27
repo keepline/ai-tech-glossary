@@ -2692,6 +2692,42 @@ export const terms: Term[] = [
       '拿掉交互式视频生成渲染链路中最重的 3D VAE 瓶颈，把游戏/仿真灰模实时转照片级视频推进到 25 FPS 级低延迟交互，同时兼顾几何遵循可控性与显存效率。',
     yearHint: '2026',
   },
+
+  {
+    id: 'flashcua',
+    en: 'FlashCUA',
+    zh: '实时计算机操作服务栈（FlashCUA）',
+    category: 'Agent与工具',
+    explanation:
+      'FlashCUA（Real-time computer use with open-source VLMs；Pranjal Aggarwal、Sean Welleck，Carnegie Mellon University，2026-12-22）：面向开源视觉语言模型的免训练实时计算机操作（Computer-Use Agent）推理与交互栈（Apache 2.0 开源）。传统 GUI 智能体因截图编码 token 过多、动作表示冗长与串行链路而难以实时响应；FlashCUA 将七项系统工程技术组合为一栈——NVFP4 权重量化、FP8 注意力、定制解码 megakernel、多 token 预测（MTP）投机解码（吞吐达约 1,019 tok/s）、用不到 10 个 token 编码一次点击的紧凑动作语言 RIL，以及低延迟视觉编码与网络流水线化。无需额外微调，在单张 NVIDIA B300 上运行 Qwen4-35B-A3B 即可实现从截屏到执行的约 100 ms 端到端延迟；在 Human Benchmark Aim Trainer 上平均每目标 219 ms，约为 OpenAI Skydive（504 ms）的 2 倍速度。',
+    whyItMatters:
+      '证明开源 VLM 无需重训也能通过系统级推理与紧凑动作表示把 GUI Agent 推进到百毫秒级实时交互，打破「大模型做电脑操作天然很慢」的瓶颈。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'kvbits',
+    en: 'KVBits (2KB Token)',
+    zh: '跨层共享 2KB KV 缓存（KVBits）',
+    category: '推理与效率',
+    explanation:
+      'KVBits / The 2KB Token（Attending Directly to a Shared Cross-Layer KV Cache；Lucian Bicsi，Hashgrid / University of Bucharest，arXiv 2612.40502，2026-12-24）：将单 token 全层 Key/Value 压缩 64–72 倍至单个跨层共享 2 KB int4 编码，并在融合 Triton 内核中直接对其做注意力计算、全程不解压回 bf16 的长上下文推理方案。每个解码层仅读取共享编码中的一个深度局部循环切片（depth-local cyclic slice），无近似地把单层显存带宽流量降到 bf16 的 1/2.67；模型主干权重完全冻结，仅在单卡数小时内通过自蒸馏 KL 修复（self-distilled KL healing）离线训练轻量线性编解码器。在 Qwen3-4B 与 Llama-3.1-8B-Instruct 上，2 KB/token 保留 LongBench 8 任务 98.8–99.3% 的精确 bf16 表现、32k RULER 大海捞针与 bf16 持平，并可与 SnapKV 叠加至 1 KB/token（144 倍压缩）而无精度损失；单张 24 GB L4 上较逐层重建快 7.9–9.0 倍，支撑 21–32 倍更大批大小（最高 64 路并发 32k 序列、超 200 万缓存 token，峰值吞吐提升 2.0–5.25 倍）。',
+    whyItMatters:
+      '把长上下文推理的跨层 KV 压缩推到「不解压直接计算」的极限，让单张 24 GB 消费/中端卡也能高并发服务百万级缓存 token。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'epic-opsd',
+    en: 'EpiC / OPSD',
+    zh: '认知对比自蒸馏（EpiC / OPSD）',
+    category: '训练与对齐',
+    explanation:
+      'On-Policy Self-Distillation（OPSD）与 Epistemic Contrastive Self-Distillation（EpiC；What Drives On-Policy Self-Distillation? From Privileged Information to Epistemic Contrast；Yongkang Yang 等，arXiv 2612.40749，2026-12-24）：无需更强外部教师模型或可验证奖励器的在策略自蒸馏推理增强范式。传统 OPSD 让同一模型的冻结副本作为教师读取特权上下文（如参考解答或环境反馈），再由学生按轨迹逐 token 最小化 KL 散度，但实践中常失效甚至退化。该研究揭示了「认知对比定律」（Epistemic Contrast Law）：训练前教师与学生之间的反思程度差异——而非参考答案内容本身——决定了 OPSD 的收益上限。基于此提出的 EpiC 对比同一冻结模型在深思（deliberative）与直出（direct）两种上下文下的分布，构造无需参考解答和验证器的闭式静态目标，在理论上保持严格凸性与唯一最优点、避免迭代排斥漂移；在跨 6 个模型、3 个家族、14 组配置上稳定超越基座与标准 OPSD，并在跨模式蒸馏的竞赛数学任务中超过原生思考基线。',
+    whyItMatters:
+      '厘清了在策略自蒸馏为何时灵时不灵的根因，并用无验证器、无参考答案的认知对比静态目标提供了一条超越单一教师上限的低成本推理强化路径。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3715,6 +3751,21 @@ export const edges: Edge[] = [
   { source: 'pixrenderer', target: 'diffusion', type: 'evolved-from' },
   { source: 'pixrenderer', target: 'world-model', type: 'enables' },
   { source: 'pixrenderer', target: 'flow-matching', type: 'stacks-with' },
+
+  { source: 'flashcua', target: 'computer-use', type: 'enables' },
+  { source: 'flashcua', target: 'vlm', type: 'stacks-with' },
+  { source: 'flashcua', target: 'speculative-decoding', type: 'stacks-with' },
+  { source: 'flashcua', target: 'mtp', type: 'stacks-with' },
+
+  { source: 'kvbits', target: 'kv-cache', type: 'enables' },
+  { source: 'kvbits', target: 'depthgraft', type: 'alternative-to' },
+  { source: 'kvbits', target: 'long-context', type: 'enables' },
+  { source: 'kvbits', target: 'flash-attention', type: 'stacks-with' },
+
+  { source: 'epic-opsd', target: 'cot', type: 'enables' },
+  { source: 'epic-opsd', target: 'grpo', type: 'alternative-to' },
+  { source: 'epic-opsd', target: 'rlhf', type: 'evolved-from' },
+  { source: 'epic-opsd', target: 'online-context-distillation', type: 'alternative-to' },
 ]
 
 
