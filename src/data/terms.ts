@@ -2728,6 +2728,42 @@ export const terms: Term[] = [
       '厘清了在策略自蒸馏为何时灵时不灵的根因，并用无验证器、无参考答案的认知对比静态目标提供了一条超越单一教师上限的低成本推理强化路径。',
     yearHint: '2026',
   },
+
+  {
+    id: 'rsibench',
+    en: 'RSIBench',
+    zh: '智能体自改框架基准（RSIBench）',
+    category: '评测与安全',
+    explanation:
+      'RSIBench（Can AI Agents Improve Their Own Harnesses?；Yuxuan Zhang、Ge Zhang、Wenhu Chen、Kelsey R. Allen 等，UBC / Vector Institute / University of Waterloo / CMU，arXiv 2612.41450，2026-12-24）：检验语言模型智能体能否在权重冻结前提下通过迭代改写自身开源框架（Pi harness）实现递归自我改进（RSI）的评测基准。每轮迭代中，智能体基于任务轨迹修改当前框架，仅当训练集得分提升时才替换生效，并由新框架继续解题与提出下一轮改动；最终在独立留出集（held-out）上评测泛化收益，定义核心指标 RSI lift（最终框架与初始框架在留出集上的得分差）。基准覆盖 Terminal、Environment Learning、Software Engineering、Science 四个领域共 100 项任务；评测 7 个前沿模型发现 Claude Opus 5 取得 +8.33 个百分点的全局留出 RSI lift，而 GPT-5.5 总体仅 +0.55 pp 并在 Science 留出集上反降 8.33 pp（训练集过拟合），凸显留出评测对 RSI 研究的必要性。',
+    whyItMatters:
+      '把「递归自我改进」从抽象设想落到了可复现、防过拟合的框架演化实证基准，厘清哪些模型真能通过改写自身脚手架把收益泛化到未见任务。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'omni-agent',
+    en: 'Omni-Agent',
+    zh: '全模态免训练智能体框架（Omni-Agent）',
+    category: 'Agent与工具',
+    explanation:
+      'Omni-Agent（Harnessing Agents for Any Modality；Hao Fei、Mingyang Hao、Tianjie Ju、Bobo Li、Shengqiong Wu，arXiv 2612.35524，2026-12-21）：让任意大语言模型无需额外训练即可感知、理解并推理任意数据模态的开源智能体框架。作者梳理了包含 126 种模态的图谱，指出原生全模态模型仅能直接摄取其中 15 种，而通用编程智能体虽能打开文件却常误读内容。Omni-Agent 抓住「模态集合开放，但承载它们的数据形态封闭」这一规律，采用 Sense + Mind 双层架构：Sense 层将感知算子绑定到 11 类封闭数据形态，在字节层面校验解码方式并由粗到细读取内容；Mind 层沿多条独立轨迹并行求解，并在轨迹分歧处重新测量原始文件。在 10 个骨干模型（3 个 GPT 与 7 个 9B–552B 开源模型）上，相较纯工具调用智能体平均提升困难任务感知准确率 10.1 分、总体答题准确率 8.8 分；搭配 GPT-6.2-sol 达到 98.1% 感知准确率，困难任务上领先 Claude Code + Claude Opus 5 达 12.5 分。',
+    whyItMatters:
+      '跳出「为每种新模态重训原生端到端模型」的算力死循环，用封闭数据形态算子与分歧重测推理把任意 LLM 扩展到医学体数据、雷达、3D 扫描等长尾模态。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'worldshop',
+    en: 'WorldShop',
+    zh: '交互式世界模型免训练场景编辑（WorldShop）',
+    category: '多模态',
+    explanation:
+      'WorldShop（Training-Free Scene Editing for Interactive World Models；Kiymet Akdemir、Yusuf Dalva、Pinar Yanardag，arXiv 2612.41455，2026-12-24）：面向自回归交互式世界模型的免训练在线（in-rollout）场景编辑框架，允许用户在持续探索环境的过程中持久化修改已生成内容。其核心洞察是将世界模型的上下文记忆（context memory）直接作为编辑接口：先将重叠的历史记忆观测投影到统一全景图，按文本或参考图指令完成物体替换、插入、移除或风格重绘，再将修改同步写回存储的潜变量历史（stored latent history）；随后模型通过既有的自回归检索机制生成新视角，使编辑结果在镜头移动与重返旧区域时保持几何与外观一致。无需额外微调或修改网络结构，在局部与全局编辑成功率上分别达到 97.0% 与 99.0%（最强基线为 80.0% 与 38.0%）。',
+    whyItMatters:
+      '打通了交互式世界模型「只能往前探索、无法持久改图」的实用短板，让实时生成世界具备类似 3D 场景编辑器的可控局部与全局修改能力。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3766,6 +3802,21 @@ export const edges: Edge[] = [
   { source: 'epic-opsd', target: 'grpo', type: 'alternative-to' },
   { source: 'epic-opsd', target: 'rlhf', type: 'evolved-from' },
   { source: 'epic-opsd', target: 'online-context-distillation', type: 'alternative-to' },
+
+  { source: 'rsibench', target: 'a-rsi', type: 'enables' },
+  { source: 'rsibench', target: 'agent-harness', type: 'enables' },
+  { source: 'rsibench', target: 'benchmarks', type: 'part-of' },
+  { source: 'rsibench', target: 'vharness', type: 'stacks-with' },
+
+  { source: 'omni-agent', target: 'omni-model', type: 'alternative-to' },
+  { source: 'omni-agent', target: 'agent-harness', type: 'evolved-from' },
+  { source: 'omni-agent', target: 'tool-calling', type: 'stacks-with' },
+  { source: 'omni-agent', target: 'vlm', type: 'enables' },
+
+  { source: 'worldshop', target: 'world-model', type: 'enables' },
+  { source: 'worldshop', target: 'diffusion', type: 'stacks-with' },
+  { source: 'worldshop', target: 'pixrenderer', type: 'stacks-with' },
+  { source: 'worldshop', target: 'l3g-world', type: 'stacks-with' },
 ]
 
 
