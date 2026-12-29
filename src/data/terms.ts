@@ -2764,6 +2764,42 @@ export const terms: Term[] = [
       '打通了交互式世界模型「只能往前探索、无法持久改图」的实用短板，让实时生成世界具备类似 3D 场景编辑器的可控局部与全局修改能力。',
     yearHint: '2026',
   },
+
+  {
+    id: 'uspace',
+    en: 'Uspace',
+    zh: '流式空间推理与三维重建统一模型（Uspace）',
+    category: '多模态',
+    explanation:
+      'Uspace（One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction；Yiran Guan、Cheng Wang、Yuhan Liu、Pei Fu、Zhenbo Luo、Jian Luan、Dingkang Liang、Xiang Bai，arXiv 2612.41456，2026-12-24，并于 2026-12-28 入选 Hugging Face Daily Papers）：把流式空间问答与在线三维重建放进同一个原生多模态大模型的架构。三维重建模型能恢复几何却不会回答空间问题，多模态大模型则往往不输出几何、只输出部分几何，或依赖外挂的三维模块。Uspace 在视频流的一次因果前向中，用预测头直接从自身隐状态解码逐帧稠密深度与相机位姿，同时用同一组隐状态作答，并决定帧到达时何时回应，因此不需要外部几何模块。由于在线几何依赖跨帧对应，而标准 ViT 逐帧独立编码，作者加入 StreamLink：在视觉编码器早期做时序建模，让每一帧在 token 进入语言模型之前就与过去帧建立联系。模型在几何数据与空间指令数据的混合上训练，几何监督反过来提升了空间推理。Uspace-4B 在 Co3Dv2 位姿上与流式重建模型 CUT3R 相当，在 KITTI 视频深度上超过它；同一套权重在 VSI-Bench 上达到 74.2，为对比的空间多模态模型中最高，并在 Stream3D-Bench 上取得 96.1% 的作答时机准确率，单卡处理每帧流式输入约 33 ms。',
+    whyItMatters:
+      '说明三维重建和空间推理不必由两套模型分别承担：同一个原生多模态模型可以在视频流上边恢复深度与位姿，边回答空间问题并决定何时开口。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'angle-scheduled-muon',
+    en: 'Angle-Scheduled Muon (ASM)',
+    zh: '角度调度 Muon（ASM）',
+    category: '训练与对齐',
+    explanation:
+      'Angle-Scheduled Muon（ASM，角度调度 Muon；Chengxiang Huang、Haopeng Zhang、Rui Dai、Kaikui Liu、Xiangxiang Chu、Piotr Koniusz，arXiv 2612.34357，2026-12-21，ICLR 2027 接收，并于 2026-12-28 入选 Hugging Face Daily Papers）：针对 Muon 优化器的即插即用改法。Muon 会对动量做正交化，使每个矩阵更新的范数由学习率和矩阵形状决定。作者观察到，训练中权重范数持续增大，而更新范数几乎不变，因此即便学习率恒定，每次更新相对权重的幅度也在缩小。他们把这一现象称为隐式步长衰减（implicit step decay）：角步长，即更新范数相对权重范数的比例，其下降速度由权重增长决定，而不是由学习率日程决定。ASM 保留 Muon 正交化后的更新方向，把每次更新的长度设为当前权重范数的一个预定比例，使每个权重矩阵都跟随同一条角步长日程。它只额外计算范数，不增加正交化或梯度计算。在语言建模和图像分类实验中，ASM 以有限额外开销稳定优于 Muon 及近期的 Muon 变体。',
+    whyItMatters:
+      '指出 Muon 在恒定学习率下仍会被权重增长悄悄缩小相对步长，并用显式角步长日程替换这种隐式衰减，是一条几乎不增加训练成本的优化器改进。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'skydive-duo',
+    en: 'Skydive Duo',
+    zh: '可微潜变量桥接全双工语音（Skydive Duo）',
+    category: '多模态',
+    explanation:
+      'Skydive Duo（Bridge, Don’t Swallow — Differentiable Latent Bridging for Drift-Free Multimodality and Full-Duplex Speech；Qize Yu、Ziteng Cui、Yue Chen、Hongming Chen、Haojun Zhang、Duyu Chen 等，arXiv 2612.27098，2026-12-21，并于 2026-12-28 入选 Hugging Face Daily Papers）：用可微潜变量桥接，把冻结大语言模型接到轻量语音塔上的全双工语音框架。既有做法要么把原始模态 token 强行对齐进语言模型、损伤其推理能力，要么用离散文本把冻结模型串起来，从而丢掉副语言线索、切断梯度，并迫使对话一轮一轮等待。作者观察到，冻结线性层能把输入激活的梯度精确回传，而同时听和说可以在各自的因果历史上共享同一套语言—声学先验。Skydive Duo 用逐层低秩加性投影连接冻结语言模型与轻量语音塔，并让同一个冻结语言模型和共享语音塔复用于四条状态隔离、锁步推进的流，在自然双轨对话上训练，并用非破坏性的静音门控。在冻结的 27B 与 313B 混合专家骨干上，它只更新不到 1% 的参数，文本通路零漂移，统一语音理解与合成达到 4.30 倍实时；全双工权重对称使可训练参数减少 44.7%，首次可听响应为 160 ms。即便关闭收听流的文本输出（文本中继会失效），潜变量桥接仍能回答未见过的口语问题。',
+    whyItMatters:
+      '给出一条不把新模态吞进语言模型、也不靠离散文本中继的路径：冻结骨干保持原有文本能力，轻量桥接负责全双工听说，并把可训练参数压到很低。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3817,6 +3853,19 @@ export const edges: Edge[] = [
   { source: 'worldshop', target: 'diffusion', type: 'stacks-with' },
   { source: 'worldshop', target: 'pixrenderer', type: 'stacks-with' },
   { source: 'worldshop', target: 'l3g-world', type: 'stacks-with' },
+
+  { source: 'uspace', target: 'vlm', type: 'evolved-from' },
+  { source: 'uspace', target: 'delta3r', type: 'alternative-to' },
+  { source: 'uspace', target: 'omni-model', type: 'stacks-with' },
+
+  { source: 'angle-scheduled-muon', target: 'foam', type: 'alternative-to' },
+  { source: 'angle-scheduled-muon', target: 'distributed-train', type: 'stacks-with' },
+  { source: 'angle-scheduled-muon', target: 'sft', type: 'stacks-with' },
+
+  { source: 'skydive-duo', target: 'omni-model', type: 'alternative-to' },
+  { source: 'skydive-duo', target: 'speculative-listening', type: 'stacks-with' },
+  { source: 'skydive-duo', target: 'lora', type: 'stacks-with' },
+  { source: 'skydive-duo', target: 'whisper-asr', type: 'stacks-with' },
 ]
 
 
