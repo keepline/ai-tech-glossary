@@ -2800,6 +2800,42 @@ export const terms: Term[] = [
       '给出一条不把新模态吞进语言模型、也不靠离散文本中继的路径：冻结骨干保持原有文本能力，轻量桥接负责全双工听说，并把可训练参数压到很低。',
     yearHint: '2026',
   },
+
+  {
+    id: 'nyx',
+    en: 'Nyx',
+    zh: '单卡亚秒级全同态加密推理（Nyx）',
+    category: '推理与效率',
+    explanation:
+      'Nyx（Sub-Second Non-Interactive Homomorphic LLM Inference on a Single GPU；Sunghyeon Jo，QED，arXiv 2612.41522，2026-12-23，并于 2026-12-29 入选 Vector Wire Frontier）：首个在单张 GPU 上实现零轮次、非交互式全同态加密（FHE）大模型推理并突破每秒 1 token 的引擎，面向未修改的 Llama-3.1-8B-Instruct 提供每客户端独立密钥与 128-bit 安全强度。针对单卡 B200 基线（4.92 s/tok、每 token 214 次自举与 9.48 TB 逻辑访存），Nyx 通过两项算法重构将 32 层解码器加速 7.0 倍至 676.3 ms：一是将 batch-1 稠密投影分解到缩小 16 倍的子环（D=4,096）并结合延迟共轭 BSGS 与符号轨道奇偶归零，在零全环旋转下把投影加速 25.2 倍；二是通过自举折叠把每 token 刷新次数从 214 次压至 66 次而不损 8 阶段注意力精度。为在零客户端往返下闭合自回归生成环，Nyx 将 CKKS 浓缩与离散 TFHE 可编程自举及四分之一锦标赛采样封装进单个 28,643 节点 CUDA 图（268.9 ms，较 CutMax 快 17.1 倍且保证确定性平局处理）。端到端在单张 NVIDIA B200 上达到 945.65 ms/tok（1.057 tok/s），单客户端公钥 7.70 GB，借助 17-bit LWE 输出提取每生成 token 仅传 57.2 KB。',
+    whyItMatters:
+      '首次把无需硬件信任假设的纯密码学加密大模型推理推进到单卡亚秒级，让不可信云端 GPU 在完全看不到明文提示词与输出的前提下运行 8B 级模型成为现实里程碑。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'certified-agentic-integrity',
+    en: 'Certified Agentic Integrity (CAI)',
+    zh: '可证明多智能体完整性（CAI）',
+    category: '评测与安全',
+    explanation:
+      'Certified Agentic Integrity（CAI，可证明多智能体完整性；Murat Bilgehan Ertan、Xiaochen Zhu、Marten van Dijk、Srinivas Devadas，CWI Amsterdam / VU Amsterdam / MIT，arXiv 2612.43875，2026-12，并于 2026-12-29 入选 Vector Wire Frontier）：面向多智能体 LLM 团队的形式化安全保证与通信协议。在工具调用协作团队中，只要有一个智能体遭劫持、提示注入、失对齐或出错，就可能通过消息把其余成员带向错误结论或危险动作；作者证明只要单个智能体的消息总能直达他人，就不存在完整性证书。为此提出 CAI Billboard 协议：所有智能体提交的事实或结论经由可信仲裁器路由，仅当提出该主张的智能体数量叠加高斯噪声后超过阈值时，才会被发布到全员可读的公告板，从而使多人共识的事实得以共享，而单个异常成员的虚假主张几乎无法上板，并对任意 k 个合谋、自适应异常智能体给出端到端数学界。在 MultiAgentDojo、ConcurrentQA 与 HiddenBench 上以 Qwen3.5-9B、Gemma-3-27B 与 DeepSeek-V4-Flash 评测，单个异常智能体在无证书时会将 MultiAgentDojo 任务完成率从至少 0.673 压低至至多 0.062，而在 CAI Billboard 保护下对完成率的影响被界定在不超过 0.007。',
+    whyItMatters:
+      '把多智能体安全从「事后检测异常成员」推进到「通信协议层可证明界定影响力上限」，为高风险多 Agent 协作系统提供了可量化的容错与抗劫持底座。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'agentic-weight-programming',
+    en: 'Agentic Weight Programming (AWP)',
+    zh: '智能体权重编程（AWP）',
+    category: '训练与对齐',
+    explanation:
+      'Agentic Weight Programming（AWP，智能体权重编程；Peng Zhang、Xiaojing Ma、Zilong Wang、Ruiyang Li、Shuai Chen、Songfeng Lu、Jinkun Chang、Bin Zhu，华中科技大学 / 清华大学求真书院 / 北京雁栖湖应用数学研究院，arXiv 2612.44735，2026-12-28，并于 2026-12-29 入选 Vector Wire Frontier）：一种无需目标梯度的安全微调范式。即使用纯良性数据微调已对齐大模型，常规梯度下降也会侵蚀拒答等安全对齐；作者证明在已训练权重矩阵上，仅沿任务损失走第一步梯度几乎必然扰动重叠输入，而带控制惩罚的权重编辑只需任务与控制子空间线性无关即可保持安全。在 AWP 中，由 LLM 智能体 Astra 检查良性样本的内部激活、编写代码直接编辑模型权重（不计算目标任务梯度），并在锁定闸门上反复验证候选编辑，最终接受单次隐藏安全审计。跨 11 组模型—任务评测中，Astra 在全部 11 组上显著提升测试准确率并将隐藏有害率增幅控制在 +2.0 pp 以内，而常规 LoRA 在其中 7 组失守；与四类保安全微调基线对比，Astra 在全部 3 组数学任务上准确率领先，在 Llama-3.1-8B AG News 上与顶尖基线持平。',
+    whyItMatters:
+      '打破「微调只能靠梯度下降或人工写死更新规则」的定式，让智能体直接编程修改权重并在安全闸门约束下迭代，为良性微调防安全退化与可控模型遗忘开辟了新路径。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3866,6 +3902,20 @@ export const edges: Edge[] = [
   { source: 'skydive-duo', target: 'speculative-listening', type: 'stacks-with' },
   { source: 'skydive-duo', target: 'lora', type: 'stacks-with' },
   { source: 'skydive-duo', target: 'whisper-asr', type: 'stacks-with' },
+
+  { source: 'nyx', target: 'inference-engine', type: 'evolved-from' },
+  { source: 'nyx', target: 'cuda-gpu', type: 'stacks-with' },
+  { source: 'nyx', target: 'transformer', type: 'stacks-with' },
+
+  { source: 'certified-agentic-integrity', target: 'multi-agent', type: 'stacks-with' },
+  { source: 'certified-agentic-integrity', target: 'guardrails', type: 'evolved-from' },
+  { source: 'certified-agentic-integrity', target: 'a2a', type: 'stacks-with' },
+  { source: 'certified-agentic-integrity', target: 'prompt-injection', type: 'stacks-with' },
+
+  { source: 'agentic-weight-programming', target: 'weight-space-programming', type: 'evolved-from' },
+  { source: 'agentic-weight-programming', target: 'lora', type: 'alternative-to' },
+  { source: 'agentic-weight-programming', target: 'sft', type: 'alternative-to' },
+  { source: 'agentic-weight-programming', target: 'guardrails', type: 'stacks-with' },
 ]
 
 
