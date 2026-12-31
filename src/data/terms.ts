@@ -2836,6 +2836,42 @@ export const terms: Term[] = [
       '打破「微调只能靠梯度下降或人工写死更新规则」的定式，让智能体直接编程修改权重并在安全闸门约束下迭代，为良性微调防安全退化与可控模型遗忘开辟了新路径。',
     yearHint: '2026',
   },
+
+  {
+    id: 'lossslice',
+    en: 'LossSlice',
+    zh: '共享 KV 损失切片训练（LossSlice）',
+    category: '训练与对齐',
+    explanation:
+      'LossSlice（LossSlice: Decoupling Context Access from Token Updates in Shared-KV Transformers；Zhiyi Hong、Shilin Li、Shoukun Han 等，arXiv 2612.46746，2026-12-29）：针对多轮智能体训练中「短动作交替长工具输出、仅 9%–15% 的 token 位置参与损失计算」的稀疏监督瓶颈，利用共享 KV Transformer 中上层可直接读取下层 KV 的特性，从有监督位置反向追踪依赖并把剩余计算切片分发到多卡，将「上下文访问」与「逐层 token 状态更新」解耦。当上层仅通过共享 KV 读取上下文时，LossSlice 在上层只更新有监督位置即可严格保留全部参数梯度：在 Gemma-4-E4B 上把 3 轮微调在搜索任务提速 1.47 倍、代码任务提速 1.37 倍，在线 GRPO 策略更新提速 1.20 倍；当上层还存在局部状态交互时，在 DeepSeek-V4.1-Flash 上仅重放单个窗口即可消除 94% 因省略局部历史导致的工具调用后预测偏差，并把 32K LoRA 更新提速 1.54 倍。',
+    whyItMatters:
+      '多轮 Agent 训练的大部分算力浪费在并不产生梯度的超长工具返回上；LossSlice 证明稀疏监督下无需逐层更新全部 token，也为循环 Transformer 通过重复只读层低成本加深度指明了训练路径。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'ruler-si',
+    en: 'Ruler-SI',
+    zh: '噪声校准自适应自改进验证（Ruler-SI）',
+    category: '评测与安全',
+    explanation:
+      'Ruler-SI（Noise-Calibrated Adaptive Validation for Agent Self-Improvement；Ziming Li、Jiatan Huang、Xiaoguang Guo 等，arXiv 2612.43788，2026-12）：面向自我改进智能体的插件式自适应验证框架。作者实测发现，同一未改动智能体重复评测的 95% 噪声带可宽达 ±2.1 至 ±7.4 分，且明显更差、明显更优与接近持平的候选方案分别需要约 30、90 与 140 道题才能达到与全预算判定 95% 的一致性。Ruler-SI 在不改动候选生成流程的前提下，依据实时观测到的分数差与评测噪声动态分配验证预算：早期淘汰明显劣质候选，并用学习到的停止门控在继续评测已不太可能逆转结论时提前收口，把预算留给势均力敌的对比。在 4 种优化器、4 项基准与 2 个骨干模型上，Ruler-SI 减少 35% 评测 token 消耗的同时保持与全量原生验证相当的测试集增益；在同等预算下，其潜在增益保留率比固定预算验证高 21 个百分点，比既有统计检验高出至少 31 个百分点。',
+    whyItMatters:
+      '自我改进 Agent 的瓶颈常不在生成新方案，而在能否扛住评测噪声选对真正变强的版本；噪声校准的自适应验证把有限评测算力花在刀刃上，让闭环自进化更稳也更省。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'pixelworld',
+    en: 'PixelWorld / Pixel Programming',
+    zh: '像素编程物理视频生成（PixelWorld）',
+    category: '多模态',
+    explanation:
+      'PixelWorld（Physically Consistent Video Generation with Pixel Programming；Siyuan Ma、Ruotian Peng、Yuntian Wang 等，arXiv 2612.47147，2026-12-29）：提出「像素编程（Pixel Programming）」这一免训练物理视频生成范式——让大语言模型直接编写并执行 Python 代码，同时求解场景物理动力学并直接输出原始 RGB 视频帧，全程不依赖外部物理引擎、3D 渲染器或扩散模型。相较于「3D 仿真 + 扩散渲染」的混合管线（容易在几何材质转换或下游去噪中篡改预定运动），代码直接驱动像素保证了显式且可复现的物理一致性。在覆盖物理视频、具身视频与图像任务的 9 项基准上，搭配 GPT-6.3-Astra 的 PixelWorld 在核心指标上全面超越对比的扩散与混合基线（甚至在不使用视觉 token 时仍胜过视频扩散模型），在 GPT-6.2-Sol 对照中也稳定优于 Blender 与 Blender 引导扩散，且生成成本低于商业视频 API。',
+    whyItMatters:
+      '绕开扩散模型的物理幻觉与 3D 管线的资产失真，直接用 LLM 编程在像素空间构建可执行物理世界，为物理一致的视频生成与世界建模开辟了与扩散完全正交的新范式。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3916,6 +3952,23 @@ export const edges: Edge[] = [
   { source: 'agentic-weight-programming', target: 'lora', type: 'alternative-to' },
   { source: 'agentic-weight-programming', target: 'sft', type: 'alternative-to' },
   { source: 'agentic-weight-programming', target: 'guardrails', type: 'stacks-with' },
+
+  { source: 'lossslice', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'lossslice', target: 'sft', type: 'enables' },
+  { source: 'lossslice', target: 'grpo', type: 'enables' },
+  { source: 'lossslice', target: 'looped-transformer', type: 'enables' },
+  { source: 'lossslice', target: 'lora', type: 'stacks-with' },
+
+  { source: 'ruler-si', target: 'rsibench', type: 'stacks-with' },
+  { source: 'ruler-si', target: 'benchmarks', type: 'evolved-from' },
+  { source: 'ruler-si', target: 'searchevo', type: 'enables' },
+  { source: 'ruler-si', target: 'memrsi', type: 'enables' },
+  { source: 'ruler-si', target: 'evalopt', type: 'alternative-to' },
+
+  { source: 'pixelworld', target: 'world-model', type: 'alternative-to' },
+  { source: 'pixelworld', target: 'diffusion', type: 'alternative-to' },
+  { source: 'pixelworld', target: 'code-as-pixels', type: 'evolved-from' },
+  { source: 'pixelworld', target: 'dit', type: 'alternative-to' },
 ]
 
 
