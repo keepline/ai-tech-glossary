@@ -2872,6 +2872,42 @@ export const terms: Term[] = [
       '绕开扩散模型的物理幻觉与 3D 管线的资产失真，直接用 LLM 编程在像素空间构建可执行物理世界，为物理一致的视频生成与世界建模开辟了与扩散完全正交的新范式。',
     yearHint: '2026',
   },
+
+  {
+    id: 'r-dit',
+    en: 'R-DiT / Recursive Diffusion Transformer',
+    zh: '递归扩散 Transformer（R-DiT）',
+    category: '模型架构',
+    explanation:
+      'R-DiT（Recursive Diffusion Transformers；Hojung Jung、Youngrok Park、Sihyun Yu 等，KAIST，arXiv 2612.48479，2026-12-30）：在扩散模型惯常的两条扩展轴——增加采样步数、加大去噪器容量——之外，把「递归深度」作为第三条算力扩展轴。R-DiT 用共享的 Transformer 块反复精炼隐表示，在单步去噪内部增加计算深度，而独立参数量几乎不随之增长。为让共享计算真正有效，它引入递归调制（recursion modulation），让去噪器同时以扩散时间和递归时间为条件；并进一步提出时间自适应递归（time-adaptive recursion），在固定算力预算下沿去噪轨迹分配不同的递归计算量。ImageNet 256×256 上，仅 1 个 Transformer 块（43M 参数）即可达到 FID 2.25，3 个块（90.8M）达到 1.65；文生图中，在单个多模态 Transformer 块内扩展递归，把 GenEval 从 13.46 提升到 81.12。图像、语言与分子扩散上，R-DiT 都改善了质量、算力与参数量之间的权衡。',
+    whyItMatters:
+      '扩散模型继续堆参数或堆采样步，会分别抬高显存或遇到收益递减。把循环 Transformer 的「共享权重加深」接到去噪步内部，并用递归时间调制区分各圈职责，是 2026 年底用更少独立参数换取扩散质量的一条清晰架构路线。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'worldbind',
+    en: 'WorldBind / Surfel-Anchored Memory',
+    zh: '面元锚定记忆的持久世界生成（WorldBind）',
+    category: '多模态',
+    explanation:
+      'WorldBind（Surfel-Anchored Memory for Persistent World Generation；Zijie Wu、Wenbo Hu、Wangbo Yu 等，华中科技大学与腾讯 ARC Lab，arXiv 2612.47186，2026-12-30）：面向视频世界模型在视角变化后仍要保持场景持久一致的问题，提出混合的面元锚定记忆（surfel-anchored memory），把显式三维面元几何与历史关键帧纹理绑在一起。既有显式三维记忆依赖带噪声的三维邻近关系关联表面，容易错误分裂、合并或原地覆盖；检索式记忆则缺少跨新视角的一致三维表面对齐，回访时漂移的观测会污染后续生成。WorldBind 不依赖度量三维对齐，而是在二维空间跟踪表面对应，仅在多视角射线一致时更新三维面元几何，并把外观锚定到可信的早期关键帧，再经面元深度反向扭曲，合成几何对齐的条件视图。在受控记忆污染、多轮回访与长程漫游基准上，它抑制闭环漂移、保持紧凑记忆占用，并优于既有显式三维记忆与检索式记忆系统。',
+    whyItMatters:
+      '可交互世界模型一旦离开再回来，场景细节和文字很容易漂掉。用二维表面对应约束面元更新、再用历史关键帧锚定外观，给持久世界生成提供了比单纯三维邻近或检索更稳的记忆机制。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'latent-space-programming',
+    en: 'Latent Space Programming',
+    zh: '潜空间编程（Latent Space Programming）',
+    category: '多模态',
+    explanation:
+      'Latent Space Programming（Shantanu Jaiswal、Anurag Bagchi、Martial Hebert、Deepak Pathak，Carnegie Mellon University，2026-12-29；完整论文尚未发布）：让大语言模型直接在生成模型的潜空间里编程。给定目标后，语言模型编写潜程序，在生成过程中检查并修改另一模型的内部状态，运行、核对结果并修订代码，生成模型权重保持不变。对扩散与流模型，潜程序可以改动编码器特征、采样中被逐步精炼的噪声潜变量，以及每一步内部的注意力模式。项目页报告：在 Physics-IQ Verified 的图生视频上，冻结的 MiniMax-H3 由 39.8% 提升到 Sol 6.2 编程后的 61.1%、Astra 6.3 编程后的 64.9%；视频到视频分别达到 68.4% 与 72.2%。同一思路还被用于仅凭 16 张手机照片生成卡内基梅隆计算机学院入口的可漫游场景，并延伸到音频、图像与生物结构，全程无需额外训练。',
+    whyItMatters:
+      '提示词很难精确约束物理过程和局部编辑。把生成模型的中间表示当作可编程介质，让语言模型用代码在潜空间里施加约束，是权重空间编程之外、面向生成控制的一条免训练路线。',
+    yearHint: '2026',
+  },
 ]
 
 export const edges: Edge[] = [
@@ -3969,6 +4005,21 @@ export const edges: Edge[] = [
   { source: 'pixelworld', target: 'diffusion', type: 'alternative-to' },
   { source: 'pixelworld', target: 'code-as-pixels', type: 'evolved-from' },
   { source: 'pixelworld', target: 'dit', type: 'alternative-to' },
+
+  { source: 'r-dit', target: 'dit', type: 'evolved-from' },
+  { source: 'r-dit', target: 'looped-transformer', type: 'evolved-from' },
+  { source: 'r-dit', target: 'dylomo-dit', type: 'alternative-to' },
+  { source: 'r-dit', target: 'diffusion', type: 'part-of' },
+
+  { source: 'worldbind', target: 'world-model', type: 'part-of' },
+  { source: 'worldbind', target: 'l3g-world', type: 'alternative-to' },
+  { source: 'worldbind', target: 'memory-agent', type: 'stacks-with' },
+
+  { source: 'latent-space-programming', target: 'weight-space-programming', type: 'evolved-from' },
+  { source: 'latent-space-programming', target: 'diffusion', type: 'stacks-with' },
+  { source: 'latent-space-programming', target: 'code-as-pixels', type: 'alternative-to' },
+  { source: 'latent-space-programming', target: 'pixelworld', type: 'alternative-to' },
+  { source: 'latent-space-programming', target: 'dit', type: 'stacks-with' },
 ]
 
 
