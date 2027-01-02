@@ -2908,6 +2908,43 @@ export const terms: Term[] = [
       '提示词很难精确约束物理过程和局部编辑。把生成模型的中间表示当作可编程介质，让语言模型用代码在潜空间里施加约束，是权重空间编程之外、面向生成控制的一条免训练路线。',
     yearHint: '2026',
   },
+
+  {
+    id: 'dreamone',
+    en: 'DreamOne / Self-Rewarded Video Dreaming',
+    zh: '视频自奖励梦境的世界-动作自改进（DreamOne）',
+    category: '多模态',
+    explanation:
+      'DreamOne（Video-Only Dreaming Enables Self-Improving Unified World-Action Models；Junyu Zhang、Mingtong Zhang、Runpei Dong 等，宾夕法尼亚大学、普林斯顿大学与 Amazon FAR 等，arXiv 2612.51192，2026-12-31）：面向统一世界-动作模型在未见任务上的泛化，提出测试时自改进框架。核心是自奖励视频梦境（self-rewarded video dreaming）：先为未见任务想象未来视频轨迹，再用模型自身的视频理解判断哪些想象是成功的，而不必在真实环境中执行动作。被选中的视频随后用于测试时微调，不需要额外的动作示范或物理交互。在 LIBERO 上，Cosmos3-Nano 的平均分布外成功率由 5.0% 提升到第一轮后的 25.1%，第二轮迭代后到 38.3%；VPP2 由 64.1% 提升到 89.4%。真实 Franka 未见任务上，相对基座的平均成功率提高 40%，并优于 π0.5 与 DreamZero，同时保留已有能力。',
+    whyItMatters:
+      '机器人策略要泛化到新任务，通常缺少动作示范。把「想象出来的视频是否成功」当作比动作本身更容易判断的信号，再用这些视频做测试时微调，让统一世界-动作模型能在没有新动作标签的情况下自我改进。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'dropout-forcing',
+    en: 'Dropout Forcing',
+    zh: '无偏历史正则的长视频生成（Dropout Forcing）',
+    category: '多模态',
+    explanation:
+      'Dropout Forcing（Unbiased Historical Regularization for Minute-Scale Video Generation；Zanwei Zhou、Yizhen Zhang、Xijun Wang 等，arXiv 2612.49296，2026-12-30）：针对自回归视频生成依赖已生成历史、却会把历史误差继续传给后续帧的问题，提出一种历史正则方法。训练时直接丢掉固定一部分历史 KV token 行不通：掩码若在各去噪步保持不变，同一批历史 token 会被永久排除；去掉键又会改变 softmax 分母，使注意力权重有偏。Dropout Forcing 在每个去噪步重新采样随机掩码，并把丢弃 KV 换成无偏的历史 value dropout：保留全部键以维持原来的注意力权重，只对历史 value 做标准 inverted dropout，从而保持注意力输出的期望。这样训练出的模型对不完整历史更稳健，推理时可以直接丢掉部分历史 KV，既加速又进一步提升效果。在 Self Forcing、Causal Forcing 与 LongLive 上，它改善 60 秒与 240 秒生成的视觉质量、运动动态与时间稳定性；单张 H20 上每块稳态时延由 0.72 秒降到 0.64 秒，约降 11.1%。240 秒视频的盲测人工偏好中，相对三个基线的胜率分别为 95%、96% 与 92%。',
+    whyItMatters:
+      '分钟级视频最容易被自己生成的历史带偏。把历史 dropout 做成不改变注意力权重的 value 正则，并让模型在推理时也能承受更短的历史缓存，是长视频自回归生成里同时改善质量和时延的一条训练侧办法。',
+    yearHint: '2026',
+  },
+
+  {
+    id: 'skycua',
+    en: 'SkyCUA',
+    zh: '双速实时计算机操作 Agent（SkyCUA）',
+    category: 'Agent与工具',
+    explanation:
+      'SkyCUA（Towards Real-Time Computer-Use Agents；Yuhan Guo、Pengfei Wang、Qiankun Shi 等，上海交通大学、阿里巴巴 Accio Team、宁波东方理工大学与中国科学院自动化研究所，arXiv 2612.48821，2026-12-30）：计算机操作 Agent 若在每次点击前都生成推理轨迹，响应会变慢；但关掉显式推理又会掉完成率——在其 27B 骨干上，关闭推理使 WebArena-282 完成率从 54.26% 降到 40.78%。SkyCUA 在共享的冻结视觉语言骨干上做双速框架：用可学习的 thinking slot 与结构化动作头，让快策略一次前向就预测点击；再把慢教师在动作前的隐状态蒸馏进快动作槽，使快策略不必写出理由也能保留推理信息；困难步骤再交给冻结的慢模型执行，并留下短计划给后续快步骤。Aim Trainer 上，SkyCUA-9B 把相对原生推理的平均响应从每目标 2,091 ms 降到 208.3 ms。WebArena-282 上，SkyCUA-27B 把完成率从 54.26% 提到 62.77%，单任务模型时间从 134.0 秒降到 32.8 秒；OSWorld-50 上 27B 得分从 57.62% 升到 65.62%。',
+    whyItMatters:
+      '实时界面操作既要快，又不能丢掉推理带来的决策质量。把一次前向的直接动作和按需介入的显式推理放在同一冻结骨干上，是与系统级加速不同的一条实时计算机操作路线。',
+    yearHint: '2026',
+  },
+
 ]
 
 export const edges: Edge[] = [
@@ -4020,6 +4057,20 @@ export const edges: Edge[] = [
   { source: 'latent-space-programming', target: 'code-as-pixels', type: 'alternative-to' },
   { source: 'latent-space-programming', target: 'pixelworld', type: 'alternative-to' },
   { source: 'latent-space-programming', target: 'dit', type: 'stacks-with' },
+
+  { source: 'dreamone', target: 'world-action-model', type: 'stacks-with' },
+  { source: 'dreamone', target: 'vla', type: 'enables' },
+  { source: 'dreamone', target: 'world-model', type: 'stacks-with' },
+  { source: 'dreamone', target: 'specwam', type: 'stacks-with' },
+
+  { source: 'dropout-forcing', target: 'wave-forcing', type: 'stacks-with' },
+  { source: 'dropout-forcing', target: 'diffusion', type: 'stacks-with' },
+  { source: 'dropout-forcing', target: 'kv-cache', type: 'stacks-with' },
+  { source: 'dropout-forcing', target: 'dit', type: 'stacks-with' },
+
+  { source: 'skycua', target: 'computer-use', type: 'part-of' },
+  { source: 'skycua', target: 'flashcua', type: 'alternative-to' },
+  { source: 'skycua', target: 'vlm', type: 'stacks-with' },
 ]
 
 
